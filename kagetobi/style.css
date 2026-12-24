@@ -162,3 +162,22 @@ h1,h2,h3,p,ol,ul{margin:0}ol,ul{padding:0;list-style:none}i,em,u{font-style:norm
 .big small:first-child{margin:0 6px 0 0}
 @media (orientation:landscape){.venue.st h3{font-size:clamp(15px,2.3vw,20px)}.fin #top{top:calc(10px + var(--st));left:50%}.fin #clock{height:64px;min-width:160px}.fin #clock b,.fin #clock.stop b{font-size:60px;line-height:64px}.fin #hgt{top:calc(84px + var(--st))}.fin #talk{top:calc(120px + var(--st))}.rule{width:100%;margin-bottom:7px}.btn.go1{width:100%;min-height:52px;font-size:21px}.menu .wide{grid-column:auto}.venue.st .no{width:auto}}
 @media (max-height:680px) and (orientation:portrait){.btn.go1{min-height:62px;font-size:23px}#title .btn.main{min-height:62px;font-size:24px}#title .menu{gap:8px}}
+/* ---- 裏本戦 ---- */
+#stg em{font:400 22px/46px var(--f);font-style:normal}.hon.ki #ki{display:flex;top:calc(64px + var(--st))}.hon.ki #prog{left:calc(118px + var(--sl))}
+.uras{background:#070b1ccc}.uras .rule{color:#ffdf8a}.venue.ura{box-shadow:inset 0 0 0 2px #ffcf4a66}.venue.ura .no{font:400 40px/1 var(--f)}.venue.ura.lock .no{opacity:.5}
+.reveal .venue{animation:gate .5s var(--d) both cubic-bezier(.2,.9,.3,1.2)}@keyframes gate{0%{transform:rotateX(82deg);opacity:0}100%{transform:none;opacity:1}}
+@media (orientation:landscape){.hon.ki #ki{top:calc(62px + var(--st))}}
+@media (prefers-reduced-motion:reduce){.reveal .venue{animation:none}}
+/* 次に出す手は黄色の輪。押している手(白)と見分けがつくように */
+.zone.nx .key i{background:#ffc93c33;border-color:#ffc93c;box-shadow:0 0 0 7px #ffc93c55}.zone.nx .key b{color:#ffc93c}.zone.nx.on .key i{background:#f7f5eab8}
+.hon #prog{top:calc(84px + var(--st))}.hon.ki #ki{top:calc(100px + var(--st))}.hon.ki #prog{left:calc(24px + var(--sl))}#hgt.bad{background:var(--kaki)}
+.tabs{display:flex;gap:6px;width:min(100%,560px);margin:0 0 8px;flex:none}.tabs button{flex:1;min-height:44px;background:#17203acc;color:#f7f5eab0;font:400 18px/1 var(--f);clip-path:polygon(9px 0,100% 0,calc(100% - 9px) 100%,0 100%)}.tabs button.on{background:var(--paper);color:var(--ink)}.uras .tabs button.on{background:#ffcf4a;color:#0a0d1c}.tabs button.new{background:#ffcf4a;color:#0a0d1c;animation:pulse2 .7s infinite alternate}@keyframes pulse2{to{filter:brightness(1.25)}}
+.btn.go2{width:min(100%,560px);flex:none;min-height:46px;margin-top:8px}.card .btn.warn{font-size:clamp(12px,3.7vw,15px);padding-left:2px;padding-right:2px;background:var(--kaki);color:#fff;white-space:nowrap}
+.gos{width:min(100%,560px);flex:none}.gos .btn{width:100%}
+@media (max-height:680px) and (orientation:portrait){.setting .set small,#setting .set small{display:block}.tabs button{min-height:40px}.tb .venue.st{min-height:58px}.gos .go1{min-height:54px;margin-top:6px}.gos .go2{min-height:42px;margin-top:6px}}
+@media (max-height:680px) and (orientation:portrait){.tb:has(.gos) .rule{display:none}}
+@media (orientation:landscape){.hon #prog{top:calc(78px + var(--st))}.hon.ki #ki{top:calc(92px + var(--st))}.tabs{position:absolute;top:calc(12px + var(--st));left:50%;width:min(36vw,340px);transform:translateX(-46%);margin:0}.tabs button{min-height:44px;font-size:16px}.gos{width:100%;display:flex;gap:10px}.gos .go1{flex:2}.gos .go2{flex:1;margin-top:8px;min-height:0}}
+.fin #prog{display:none}.hon.ki.fin #ki{top:calc(170px + var(--st))}
+@media (orientation:landscape){.hon.ki.fin #ki{top:calc(64px + var(--st))}}
+/* 登頂のあと: 選手を隠さないよう、時計を小さく戻す（同じ数字は塔の電光板にも出ている） */
+.fin.won #hgt,.fin.won #ki{display:none}.fin.won #top{top:calc(10px + var(--st))}.fin.won #clock{height:46px;min-width:112px;box-shadow:none}.fin.won #clock b,.fin.won #clock.stop b{font-size:42px;line-height:46px}.fin.won #talk{top:calc(66px + var(--st))}

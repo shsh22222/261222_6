@@ -5,11 +5,13 @@
   /* 七方出(着せかえ)。襟巻と装束 */
   const SCARF = [
     { id: 'kaki', n: '柿', a: '#f2622b', b: '#f2622b', cost: 0 }, { id: 'ichi', n: '市松', a: '#f2622b', b: '#fff3dc', p: 'ichi', cost: 40 }, { id: 'yama', n: '山吹', a: '#f5b52a', b: '#f5b52a', cost: 70 },
-    { id: 'uroko', n: '鱗', a: '#f0506a', b: '#ffe9d8', p: 'uroko', cost: 120 }, { id: 'yuki', n: '雪', a: '#ffffff', b: '#f2622b', p: 'suji', cost: 190 }, { id: 'kin', n: '覇者', a: '#ffcf4a', b: '#17203a', p: 'uroko', cost: -1 }
+    { id: 'uroko', n: '鱗', a: '#f0506a', b: '#ffe9d8', p: 'uroko', cost: 120 }, { id: 'yuki', n: '雪', a: '#ffffff', b: '#f2622b', p: 'suji', cost: 190 }, { id: 'kin', n: '覇者', a: '#ffcf4a', b: '#17203a', p: 'uroko', cost: -1, how: '五番勝負の総合優勝か、本戦の完全制覇で授かります' },
+    { id: 'oboro', n: 'おぼろ', a: '#b9c6ff', b: '#1b2654', p: 'suji', cost: -1, ura: 1, how: '裏本戦「おぼろ夜」を突破すると授かります' }, { id: 'ama', n: '天', a: '#7fd4ff', b: '#ffffff', p: 'uroko', cost: -1, ura: 1, how: '「天の綱」で100m登ると授かります' }
   ];
   const SUIT = [
     { id: 'ai', n: '藍と紙', a: '#3b45b0', b: '#f7f5ea', cost: 0 }, { id: 'matcha', n: '抹茶', a: '#4f7a3a', b: '#f0ecc8', cost: 40 }, { id: 'nezu', n: '鼠', a: '#5a6478', b: '#d8dde6', cost: 80 },
-    { id: 'sakura', n: '桜', a: '#d9638f', b: '#fff0f2', cost: 130 }, { id: 'sora', n: '空', a: '#2c8fd0', b: '#fff6d8', cost: 200 }, { id: 'yoru', n: '夜', a: '#17203a', b: '#3b45b0', cost: 280 }
+    { id: 'sakura', n: '桜', a: '#d9638f', b: '#fff0f2', cost: 130 }, { id: 'sora', n: '空', a: '#2c8fd0', b: '#fff6d8', cost: 200 }, { id: 'yoru', n: '夜', a: '#17203a', b: '#3b45b0', cost: 280 },
+    { id: 'kare', n: '枯野', a: '#8a4530', b: '#f4d09a', cost: -1, ura: 1, how: '裏本戦「枯れ手」を突破すると授かります' }, { id: 'kage', n: '影', a: '#0c1024', b: '#ffcf4a', cost: -1, ura: 1, how: '裏本戦「影の道」を突破すると授かります' }
   ];
   const V = (x, y, z) => new T3.Vector3(x, y, z), UP = V(0, 1, 0), dir = V(0, 0, 0), qt = new T3.Quaternion(), S = Math.sin, C = Math.cos, PI = Math.PI, mix = (a, b, u) => a + (b - a) * u, tK = V(0, 0, 0), tE = V(0, 0, 0), wp = V(0, 0, 0), wq = V(0, 0, 0);
   function bone(m, a, b, len) { dir.subVectors(b, a); const l = dir.length() || 0.001; m.position.addVectors(a, b).multiplyScalar(0.5); m.quaternion.copy(qt.setFromUnitVectors(UP, dir.multiplyScalar(1 / l))); m.scale.y = l / len; }
@@ -55,13 +57,14 @@
         const hd = M(sph(0.31, 22), skin, 0, 0.26, 0, this.head); hd.scale.set(0.97, 1, 0.97); const mask = M(geo('mask', () => new T3.SphereGeometry(0.325, 22, 10, 0, 6.3, 1.82, 1.1)), neck, 0, 0.26, 0, this.head); mask.rotation.z = -0.1; const hr = M(geo('hair', () => new T3.SphereGeometry(0.338, 20, 14, 0, 7, 0, 1.7)), hair, -0.045, 0.28, 0, this.head); hr.rotation.z = 0.44;
         for (const [x, y, z, r, l] of [[0.16, 0.56, 0.1, -0.9, 0.24], [0.14, 0.58, -0.08, -0.7, 0.26], [0.02, 0.63, 0.02, -0.2, 0.22]]) { const k = M(geo('tuft' + l, () => new T3.ConeGeometry(0.085, l, 6)), hair, x, y, z, this.head); k.rotation.z = r; } this.tail = Gp(this.head); this.tail.position.set(-0.27, 0.5, 0); const tl = M(geo('pony', () => { const c = new T3.ConeGeometry(0.1, 0.42, 8); c.translate(0, 0.21, 0); return c; }), hair, 0, 0, 0, this.tail); tl.rotation.z = 1.5; M(torus(0.07, 0.03), neck, -0.03, 0, 0, this.tail).rotation.y = PI / 2;
         const eye = lit('#17203a'); this.eyes = [-1, 1].map(s => { const e = M(sph(0.05, 10), eye, 0.283, 0.285, s * 0.118, this.head); e.scale.set(0.5, 1.2, 1); const w = M(sph(0.018, 6), lit('#fff'), 0.312, 0.31, s * 0.105, this.head); void w; return e; }); for (const s of [-1, 1]) { const bw = M(box(0.03, 0.035, 0.12), eye, 0.275, 0.395, s * 0.12, this.head); bw.rotation.x = -s * 0.32; }
-        for (const s of [-1, 1]) { const am = s > 0 ? ra : la; this.limb.push(this.mk(1, s, M(cap(0.09, 0.2), am, 0, 0, 0, this.chest), M(cap(0.066, 0.2), trim, 0, 0, 0, this.chest), M(sph(0.082, 10), skin, 0, 0, 0, this.chest))); this.limb.push(this.mk(0, s, M(cap(0.108, 0.22), leg, 0, 0, 0, this.body), M(cap(0.08, 0.24), leg, 0, 0, 0, this.body), M(geo('foot', () => { const q = new T3.CapsuleGeometry(0.076, 0.13, 4, 8); q.rotateZ(PI / 2); q.translate(0.05, 0, 0); return q; }), sole, 0, 0, 0, this.body))); }
+        for (const s of [-1, 1]) { const am = s > 0 ? ra : la; this.limb.push(this.mk(1, s, M(cap(0.09, 0.2), am, 0, 0, 0, this.chest), M(cap(0.066, 0.2), sole, 0, 0, 0, this.chest), M(sph(0.082, 10), skin, 0, 0, 0, this.chest))); const th = M(cap(0.108, 0.22), leg, 0, 0, 0, this.body), sh = M(cap(0.08, 0.24), leg, 0, 0, 0, this.body); (this.shins = this.shins || []).push(th, sh); this.limb.push(this.mk(0, s, th, sh, M(geo('foot', () => { const q = new T3.CapsuleGeometry(0.076, 0.13, 4, 8); q.rotateZ(PI / 2); q.translate(0.05, 0, 0); return q; }), sole, 0, 0, 0, this.body))); }
         this.scarf = new Scarf(cloth, g, 0.25, 0.24); this.aura = A.glow('#ffd36a', 3.4, 0.5, 0, 0.9, -0.3, rig); this.aura.visible = false;
       }
       this.T = [V(0.34, 0.3, -0.12), V(0, -0.6, -0.12), V(0.2, 0.1, 0.28), V(0, -0.6, 0.12)]; this.cur = { hip: 0.62, lean: 0.2, head: 0 }; g.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
     }
     mk(arm, s, a, b, e) { return arm ? { arm, s, r: V(0, 0.5, s * 0.235), len: 0.35, a, b, e, t: V(0.2, 0.2, s * 0.3), bend: -1 } : { arm, s, r: V(0, 0.02, s * 0.115), len: 0.36, a, b, e, t: V(0, -0.55, s * 0.115), bend: 1 }; }
     dispose() { if (this.own) this.own.forEach(m => m.dispose()); this.scarf.g.dispose(); if (this.iB) { this.iB.dispose(); this.iC.dispose(); } }
+    dark(on) { if (this.shins) this.shins.forEach(m => { m.material = mat(on ? '#6d7aa8' : '#17203a'); }); } // 暗い会場では、脚を明るくする
     land(v) { this.squash = clamp(v / 14, 0.25, 1); }
     roll() { this.rollT = 0.36; this.spin = 0; this.squash = 0; }
     throwing() { this.thrT = 0.3; }
@@ -75,7 +78,9 @@
       const tuck = () => { hip = 0.78; lean = 1.4; head = 0.6; k = 26; arms(0.44, -0.02, 0.44, -0.02, 0.2); lL.set(0.3, -0.2, -0.1); lR.set(0.24, -0.26, 0.1); };
       const hide = () => { hip = 0.4; lean = 0.8; head = -0.5; k = 26; hand(aL, hip, lean, 0.36, 0.08, -0.22); aR.set(0.34, 0.56, 0.12); feet(-0.3, 0, 0.26, 0); still = true; };
       let fly = false; this.airT = m === 'air' ? this.airT + dt : 0; this.winT = s.win ? this.winT + dt : 0; this.rollT -= dt;
-      if (s.win) { if (this.winT < 0.3) hide(); else { hip = 0.7 + Math.max(0, S(t * 5)) * 0.02; lean = -0.06; head = -0.12; k = 14; aL.set(0.1, 0.16, -0.3); aR.set(0.16, 1.14, 0.36); feet(0.17, 0, -0.17, 0, 0.2); } }
+      if (s.win && s.push && this.winT < 0.22) { k = 60; if (m === 'btn' && s.side) { ox = -0.22; piv = 0; hip = 0.7; lean = 0.7; head = -0.2; hand(aR, hip, lean, 0.96, 1.14, 0.05); hand(aL, hip, lean, 0.16, 1.5, -0.05); legs(0.2, -0.2, 0.2, -0.36); } else { hip = 0.6; lean = 0.5; head = -0.2; hand(aR, hip, lean, 0.62, 1.18, 0.04); aL.set(-0.1, 0.2, -0.4); feet(-0.28, 0, 0.1, 0); } }
+ else if (s.win && s.push) { const j = this.winT > 0.65 ? Math.abs(S(t * 6)) * 0.12 : 0; hip = 0.7 + j; lean = -0.06; head = -0.15; k = 22; yaw = -0.85; arms(0.04, 1.08, 0.04, 1.08, 0.6); feet(0.14, j, -0.14, j, 0.16); }
+ else if (s.win) { if (this.winT < 0.3) hide(); else { hip = 0.7 + Math.max(0, S(t * 5)) * 0.02; lean = -0.06; head = -0.12; k = 14; aL.set(0.1, 0.16, -0.3); aR.set(0.16, 1.14, 0.36); feet(0.17, 0, -0.17, 0, 0.2); } }
       else if (s.out) { this.spin += dt * 4; arms(S(t * 21) * 0.4, 0.75, C(t * 19) * 0.4, 0.85, 0.45); legs(S(t * 17) * 0.3, -0.5, C(t * 15) * 0.3, -0.55); lean = -0.5; k = 26; }
       else if (m === 'warp') { tuck(); this.spin -= dt * 20; }
       else if (this.rollT > 0 && m === 'ground') { hip = 0.4; lean = 1.5; head = 0.7; k = 40; arms(0.42, 0.05, 0.42, 0.05, 0.18); lL.set(0.32, -0.16, -0.1); lR.set(0.26, -0.22, 0.1); }
@@ -109,10 +114,13 @@
       else if (m === 'cliff') { const o = s.side || 0; piv = 1.88; hip = 0.8; yaw = PI / 2; k = 28; if (s.i) { roll = s.a || 0; arms(0.28, 1.06, 0.28, 1.06, 0.2); legs(0.1 + (s.a || 0) * 0.2, -0.56, 0.1 - (s.a || 0) * 0.2, -0.62); } else { aL.set(0.3, 1.06, o < 0 ? -0.12 : -0.34); aR.set(0.3, 1.06, o > 0 ? 0.4 : 0.14); legs(0.22, o > 0 ? -0.46 : -0.6, 0.22, o > 0 ? -0.6 : -0.46); roll = o * 0.07; } head = -0.2; }
       else if (m === 'fbar' || (m === 'pipe' && s.i)) { const a = s.a || 0; piv = 1.88; hip = 0.8; rot = a; k = 28; arms(0.03, 1.12, 0.03, 1.12, m === 'pipe' ? 0.1 : 0.4); legs(0.06 + a * 0.45, -0.6 + Math.max(0, a) * 0.2, a * 0.45, -0.64 + Math.max(0, a) * 0.2); head = -0.15; }
       else if (m === 'pipe') { piv = 1.88; hip = 0.8; rot = s.a || 0; k = 24; arms(0.03, 1.12, 0.03, 1.12, 0.1); legs(0.3, -0.42, 0.24, -0.46); head = -0.2; }
-      else if (m === 'rope') { const o = s.side || 1; hip = 0.7; k = 26; if (s.held) { arms(0.2, 0.72, 0.2, 0.8, 0.07); legs(0.22, -0.2, 0.2, -0.26); lean = 0.14; head = 0.1; } else { aL.set(0.18, o < 0 ? 1.1 : 0.6, -0.05); aR.set(0.18, o > 0 ? 1.1 : 0.6, 0.05); legs(0.2, o > 0 ? -0.14 : -0.42, 0.2, o > 0 ? -0.42 : -0.14); lean = -0.06; head = -0.5; } lL.z = -0.08; lR.z = 0.08; ox = -0.22; piv = 0; }
+      else if (m === 'rope') { const o = s.side || 1; if (o !== this.ro) { this.ro = o; this.ry = s.y; this.rt = 0; } this.rt += dt; const u = clamp(this.rt / 0.11, 0, 1), e = u * u * (3 - 2 * u), q = S(PI * u) * 0.1, w = S(PI * clamp(this.rt / 0.16, 0, 1)), dn = clamp(1.1 - (s.y - this.ry), 0.8, 1.1), hi = mix(0.86, 1.1, e); hip = 0.7; k = 60; ox = -0.22; piv = 0;
+ if (s.held) { k = 22; ox = -0.36; hip = 0.68 + S(t * 4) * 0.015; lean = -0.1; head = 0.12; arms(0.38, 0.98, 0.38, 0.88, 0.06); legs(0.32, -0.2, 0.3, -0.26); }
+ else { aL.set(0.18 - (o < 0 ? q : 0), o < 0 ? hi : dn, -0.05 - (o < 0 ? q : 0)); aR.set(0.18 - (o > 0 ? q : 0), o > 0 ? hi : dn, 0.05 + (o > 0 ? q : 0)); kl = 26; legs(0.2, o > 0 ? -0.14 : -0.42, 0.2, o > 0 ? -0.42 : -0.14); lean = -0.06 + 0.08 * w; head = -0.5 + 0.15 * w; yaw = o * 0.22; } if ((s.y - (this.ly === undefined ? s.y : this.ly)) / dt < -2.5) { k = 40; arms(0.2, 1.08, 0.2, 0.96, 0.06); legs(S(t * 30) * 0.25, -0.6, -S(t * 30) * 0.25, -0.5); lean = -0.2; head = -0.6; yaw = 0; roll = S(t * 36) * 0.1; } this.ly = s.y; lL.z = -0.08; lR.z = 0.08; }
       else if (m === 'btn') { hip = 0.7; lean = 0.18; head = -0.1; k = 24; if (s.side) { ox = -0.22; piv = 0; aL.set(0.18, 0.8, -0.05); aR.set(0.5, 1.0 + S(t * 9) * 0.05, 0.1); legs(0.2, -0.2, 0.2, -0.36); } else { feet(-0.2, 0, 0.24, 0); aL.set(0.1, 0.2, -0.3); aR.set(0.42, 0.74 + S(t * 9) * 0.05, 0.12); } }
       else if (m === 'mortar') { hip = 0.42 + S(t * 40) * 0.01; lean = 0.6; head = -0.4; aL.set(0.3, 0.2, -0.2); aR.set(0.3, 0.2, 0.2); feet(-0.18, 0, 0.18, 0, 0.13); }
       else if (m === 'bitten') { arms(S(t * 30) * 0.3 + 0.2, 0.3, C(t * 28) * 0.3 + 0.2, 0.3, 0.4); legs(S(t * 24) * 0.3, -0.6, C(t * 24) * 0.3, -0.6); hip = 0.8; lean = 0.1; }
+      if (/^(rope|spider|cliff|fbar|pipe|salmon|chime)$/.test(m) && s.grip < 45) { const w = (45 - s.grip) / 45; roll += S(t * 38) * 0.06 * w; head += 0.4 * w; }
       if (this.thrT > 0) { this.thrT -= dt; const u = 1 - clamp(this.thrT / 0.3, 0, 1), f = 1.15 - 2.1 * Math.pow(1 - u, 3); aR.set(0.6 * C(f), 0.46, 0.235 + 0.56 * S(f)); aL.set(-0.1, 0.2, -0.4); k = 60; }
       this.squash = Math.max(0, this.squash - dt * 5);
       if (this.rollT > 0 && m === 'ground') this.spin = -2 * PI * (1 - this.rollT / 0.36); else if (!fly && !s.out && m !== 'warp' && this.spin) { const goal = this.spin < 0 ? Math.floor(this.spin / (2 * PI) + 0.001) * 2 * PI : 0; this.spin += clamp(goal - this.spin, -dt * 20, dt * 20); if (Math.abs(goal - this.spin) < 0.01) this.spin = 0; } // 回りきってから立つ

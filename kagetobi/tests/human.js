@@ -1,5 +1,5 @@
 /* 人間らしいボット: 先読みはするが、押すタイミングがずれ、反応も遅れる。区間ごとの落ちやすさを測る。
-   node kagetobi/tests/human.js 会場番号1〜5 または 本戦s1〜s4 [回数] [ずれの秒数] */
+   node kagetobi/tests/human.js 会場番号1〜5 または 本戦s1〜s4・裏本戦s5〜s8 [回数] [ずれの秒数] */
 const path = require('path'); require(path.join(__dirname, '../js/sim.js')); require(path.join(__dirname, '../js/gym.js')); require(path.join(__dirname, '../js/course.js'));
 const m1 = v => v - Math.floor(v); const { Sim, DT, lionShut, ballZ, corks, beamX, targetY } = globalThis.YOI.sim, C = globalThis.YOI.course;
 function play(course, seed, sig, opt) {

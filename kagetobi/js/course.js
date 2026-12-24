@@ -7,11 +7,11 @@
   const OBST = {
     tobi: { n: '浮橋', h: '長押しで高く跳ぶ' }, wall: { n: '壁走り', h: '左は押したまま' }, poi: { n: '薄氷', h: '止まらず走る' }, drum: { n: '畳返し', h: '着く瞬間に右' }, lion: { n: 'どんでん扉', h: '左をはなして待つ' },
     swing: { n: '鉤縄', h: '前に振れたら右' }, cork: { n: '車剣', h: '低い刃を跳ぶ' }, mato: { n: '打剣', h: '跳んで、もう一度右' }, koi: { n: '巻物すべり', h: '端ぎりぎりで右' }, scan: { n: '隠れ身', h: '光が来たら止まる' },
-    yoyo: { n: '水蜘蛛', h: '浮きあがりで跳ぶ' }, kendama: { n: '撞木', h: '抜けた直後に走る' }, chime: { n: '鳴子わたり', h: '輪が重なる時に押す' }, fan: { n: '昇り風', h: '風が立ったら跳ぶ' }, kite: { n: 'ムササビ翼', h: '右で上がる' },
-    bamboo: { n: '石垣のぼり', h: '左右を交互に' }, daruma: { n: '焙烙玉', h: '左で前、はなすと後' }, mortar: { n: 'のろし筒', h: '三つ目の音で右' }, goal: { n: '終点', h: 'そのまま駆けこめ' },
+    yoyo: { n: '水蜘蛛', h: '浮きあがりで跳ぶ' }, kendama: { n: '揺れ丸太', h: '抜けた直後に走る' }, chime: { n: '鳴子わたり', h: '輪が重なる時に押す' }, fan: { n: '昇り風', h: '風が立ったら跳ぶ' }, kite: { n: 'ムササビ翼', h: '右で上がる' },
+    bamboo: { n: '石垣のぼり', h: '左右を交互に', o: 'くり返し押す' }, daruma: { n: 'ほうろく玉乗り', h: '左で前、はなすと後' }, mortar: { n: 'のろし筒', h: '三つ目の音で右' }, goal: { n: '終点', h: 'そのまま駆けこめ' },
     /* ここから本戦の仕掛け */
-    quad: { n: '五段とび', h: '着いた側を押す' }, log: { n: '丸太すべり', h: '段差で両方押す' }, sori: { n: '反り壁', h: '止まる寸前に跳ぶ' }, salmon: { n: '懸垂はしご', h: '長押し、光ったらはなす' }, spider: { n: '両壁わたり', h: '左右交互に' }, belt: { n: '逆走ベルト', h: '左は押したまま' },
-    lift: { n: '重ね扉', h: '右を連打、左でくぐる' }, fbar: { n: '飛び棒', h: '前に振れたら右' }, cliff: { n: '指がけ', h: '左右交互、端で右' }, pipe: { n: '筒すべり', h: '止まって前に振れたら右' }, rope: { n: '綱登り', h: '左右交互に引く' }, heki: { n: '両壁のぼり', h: '左右交互に' }, button: { n: '終点ボタン', h: '押して時計を止める' }
+    quad: { n: '五段とび', h: '着いた側を押す', o: '着いたら押す' }, log: { n: '丸太すべり', h: '段差で両方押す', o: '段差で押しつづける' }, sori: { n: '反り壁', h: '止まる寸前に跳ぶ' }, salmon: { n: '懸垂はしご', h: '長押し、光ったらはなす' }, spider: { n: '両壁わたり', h: '左右交互、片手は残す', o: 'くり返し押す' }, belt: { n: '逆走ベルト', h: '左は押したまま' },
+    lift: { n: '持ち上げ扉', h: '左は押したまま右を連打', o: '連打する' }, fbar: { n: '飛び棒', h: '前に振れたら右' }, cliff: { n: '指がけ', h: '左右交互、端で待って右', o: 'くり返し、端で輪を待つ' }, pipe: { n: '筒すべり', h: '止まって前に振れたら右' }, rope: { n: '綱登り', h: '左右交互に引く', o: 'くり返し押す' }, heki: { n: '両壁のぼり', h: '左右交互、片手は残す', o: 'くり返し押す' }, button: { n: '終点ボタン', h: '押して時計を止める' }
   };
   const HON = { quad: 1, log: 1, sori: 1, salmon: 1, spider: 1, belt: 1, lift: 1, fbar: 1, cliff: 1, pipe: 1, rope: 1 };
 
@@ -20,7 +20,7 @@
     add(q) { this.parts.push(q); return q; }
     plat(len, o) { this.add(Object.assign({ t: 'plat', x0: this.x, x1: this.x + len, y: this.y, k: this.n++ }, o)); this.x += len; return this; }
     gap(w, dy) { this.x += w; this.y += dy || 0; return this; }
-    sec(key) { this.secs.push({ x: Math.max(0, this.x - 3.5), key }); return this; }
+    sec(key, at) { this.secs.push({ x: Math.max(0, this.x - (at === undefined ? 3.5 : at)), key }); return this; }
     star(dx, dy) { this.add({ t: 'star', x: this.x + dx, y: this.y + dy }); return this; }
     arc(w, h, n) { for (let i = 1; i <= n; i++) { const u = i / (n + 1); this.star(w * u, 0.9 + h * 4 * u * (1 - u)); } return this; } // ジャンプの軌道に沿った銭
     cp(len) { this.add({ t: 'cp', x: this.x + 1.6, y: this.y }); return this.plat(len || 7); }
@@ -66,7 +66,18 @@
     fbar(n, gap) { this.x += 1.7; this.add({ t: 'fbar', x0: this.x, x1: this.x + (n - 1) * gap, y: this.y + 2.75, n, gap }); this.x += (n - 1) * gap; return this.gap(2.8); }
     pipe(len, drop) { this.x += 1.7; this.add({ t: 'pipe', x0: this.x, x1: this.x + len, y: this.y + 2.75, drop }); this.x += len; this.y -= drop; return this.gap(3.6); }
     rope(dx, h, o) { this.x += dx; this.add(Object.assign({ t: 'rope', x: this.x, y0: this.y, y1: this.y + h }, o)); this.y += h; return this; }
-    fin(len) { this.sec('button'); const g = { x: this.x + (len || 13) - 4, y: this.y }; this.plat(len || 13, { goal: 1 }); this.add({ t: 'goal', x: g.x, y: g.y, btn: 1 }); this.goalAt = g; return this; }
+    /* 塔: 床のうえの両壁のぼり h1 m → 綱登り h2 m → 頂上のボタン。床(13m)も一緒に置く */
+    spire(h1, h2) {
+      const ox = this.x; this.plat(13); this.secs.push({ x: ox + 5.5, key: 'heki' }); this.add({ t: 'spider', up: 1, x: ox + 7.6, y0: this.y, y1: this.y + h1, to: 'tsuna' }); this.tower = this.y; this.towerX = ox - 4; this.ropeY = this.y + h1 - 2; this.y += h1 - 0.6; this.x = ox + 7.6; this.secs.push({ x: ox + 8.6, key: 'rope' });
+      this.rope(1.9, h2, { id: 'tsuna', btn: 1 }); this.y += 0.9; this.goalAt = { x: ox + 11.3, y: this.y }; this.add({ t: 'goal', x: ox + 11.3, y: this.y, btn: 1, top: 1, th: this.y - this.tower }); this.x = ox + 14; return this;
+    }
+    /* 終わりのない綱: 綱と両壁を 10m ずつ交互に、n 回つなぐ */
+    endlessRope(n) {
+      this.plat(13); this.tower = this.y; this.towerX = -9; this.ropeY = -9; this.secs.push({ x: 7.4, key: 'rope' }); this.add({ t: 'spire', x: 9.6, y: this.y }); let y = this.y;
+      for (let i = 0; i < n; i++) { const up = i % 2, to = i + 1 < n ? 'u' + (i + 1) : undefined; this.add(up ? { t: 'spider', up: 1, x: 7.6, y0: y - 0.6, y1: y + 10, id: 'u' + i, to, sky: 1 } : { t: 'rope', x: 9.5, y0: i ? y - 0.6 : y, y1: y + 10, id: 'u' + i, to, sky: 1 }); y += 10; }
+      this.goalAt = { x: 9.5, y }; this.x = 14; return this;
+    }
+    fin(len) { this.sec('button', 0); const g = { x: this.x + (len || 13) - 4, y: this.y }; this.plat((len || 13) + 4, { goal: 1 }); this.add({ t: 'goal', x: g.x, y: g.y, btn: 1 }); this.goalAt = g; return this; }
     done(meta) {
       const lo = q => q.x0 !== undefined ? q.x0 : q.x; this.parts.sort((a, b) => lo(a) - lo(b));
       return Object.assign({ parts: this.parts, secs: this.secs, goal: this.goalAt, end: this.x, start: { x: 2.5, y: this.startY || 3 } }, meta);
@@ -118,20 +129,35 @@
   /* ---- 本戦: 一度落ちたら終わりの四ステージ ---- */
   const HONSEN = [
     { id: 's1', n: '1st STAGE', s: '百人の大半が消える', sub: '百人が挑み、ほとんどがここで消えます', theme: 'hon1', limit: 35, y: 6, make: b => b
-      .plat(9).sec('quad').quad(5, 2.1).plat(8).sec('log').log(22, 3, [0.3, 0.58, 0.84]).plat(9).sec('drum').gap(2.6, -0.4).drum(0, 1.4).sec('spider').spider(1.8, 9, 2.6).gap(0, -2.2).plat(8)
+      .plat(9).sec('quad').quad(5, 2.1).plat(8).sec('log').log(22, 3, [0.3, 0.58, 0.84]).plat(9).sec('drum').gap(2.6, -0.4).drum(0, 1.9).sec('spider', -1.4).spider(1.8, 9, 2.6).gap(0, -2.2).plat(8)
       .sec('swing').swing(3.8, 3.4).gap(4.8, 0.2).plat(14).sec('sori').sori().plat(4).sec('rope').rope(1.3, 6).gap(2.6, 0.3).fin(12) },
     { id: 's2', n: '2nd STAGE', s: '時計との競走', sub: '腕と脚の両方で、時計と競走します', theme: 'hon2', limit: 38, y: 4, make: b => b
       .plat(8).sec('salmon').salmon(7).plat(7).sec('spider').spider(1.6, 13, 0.6).gap(0, -0.8).plat(5).sec('salmon').salmon(4).plat(7).sec('belt').cork(16.62, 2.1, 0.2, 5, 14).belt(16, 5.4).gap(0, 1.52).plat(6)
       .sec('lift').lift(3, 30, 0.2, 0.3).lift(7, 40, 0.155, 0.32).lift(11, 50, 0.125, 0.34).plat(14).fin(9) },
-    { id: 's3', n: '3rd STAGE', s: '敵は自分の握力', sub: '時計はありません。敵は自分の握力だけです', theme: 'hon3', limit: Infinity, rest: 30, y: 7, make: b => b
+    { id: 's3', n: '3rd STAGE', s: '敵は自分の握力', sub: '時計はありません。敵は自分の握力だけです', theme: 'hon3', limit: Infinity, rest: 38, y: 7, make: b => b
       .plat(8).sec('fbar').fbar(6, 1.9).plat(6).sec('cliff').cliff([[3.2, 0], [3.2, 0.5], [3.6, 0.4]]).plat(6).sec('chime').chime(3.2, 9, 1.5, 0.5).gap(4.6, -0.3).plat(5.5)
       .sec('cliff').cliff([[3.4, 0, 1], [2.6, 0.7, 1], [2.6, -0.4, 1], [3.6, 0.6, 1]]).plat(5).sec('pipe').pipe(15, 3.4).fin(12) },
-    { id: 's4', n: 'FINAL STAGE', s: '塔の上のボタンへ', sub: '二十五メートル上のボタンを、三十五秒以内に押します', theme: 'hon4', limit: 35, y: 4, make: b => { b.plat(13); b.sec('heki'); b.add({ t: 'spider', up: 1, x: 7.6, y0: b.y, y1: b.y + 10, to: 'tsuna' }); b.tower = b.y; b.y += 9.4; b.x = 7.6; b.secs.push({ x: 8.6, key: 'rope' }); b.rope(1.9, 14.6, { id: 'tsuna', btn: 1 }); b.y += 0.9; b.goalAt = { x: 11.3, y: b.y }; b.add({ t: 'goal', x: 11.3, y: b.y, btn: 1, top: 1 }); b.x = 14; return b; } }
+    { id: 's4', n: 'FINAL STAGE', s: '塔の上のボタンへ', sub: '二十五メートル上のボタンを、三十五秒以内に押します', theme: 'hon4', limit: 35, climb: 1, y: 4, make: b => b.spire(10, 14.6) }
+  ];
+  /* ---- 裏本戦: FINAL を登りきると現れる四つの隠しコース ---- */
+  const URA = [
+    { id: 'u1', n: 'おぼろ夜', s: '見えるのは足もとだけ', sub: '明かりが消え、自分のまわりしか見えません', theme: 'hon5', limit: 40, dark: 1, y: 6, make: b => b
+      .plat(9).sec('quad').quad(5, 2.1).plat(8).sec('scan').scan(1.5, 13, 3.2, 0.35).plat(17).sec('chime').chime(3.2, 7, 1.5, 0.52).gap(4.6, -0.3).plat(7)
+      .sec('lion').lion(4, 2.4, 0.58, 0).lion(9, 2.4, 0.58, 0.4).plat(13).sec('log').log(22, 3, [0.3, 0.58, 0.84]).plat(8).sec('rope').rope(1.3, 6).gap(2.6, 0.3).fin(12) },
+    { id: 'u2', n: '枯れ手', s: '休んでも戻らない握力', sub: '時間無制限。足場で休んでも、握力は戻りません', theme: 'hon6', limit: Infinity, dry: 1, y: 7, make: b => b
+      .plat(8).sec('spider').spider(1.6, 9, 0.6).gap(0, -0.8).plat(5).sec('fbar').fbar(5, 1.9).plat(5).sec('chime').chime(3.2, 7, 1.5, 0.5).gap(4.6, -0.3).plat(5.5)
+      .sec('cliff').cliff([[2.8, 0], [2.6, 0.5, 1]]).plat(5).sec('pipe').pipe(13, 2.8).fin(12) },
+    { id: 'u3', n: '天の綱', s: 'どこまで登れるか', sub: '終わりのない綱。10mごとに残り時間が増えます', theme: 'hon7', limit: 20, sky: 1, y: 4, make: b => b.endlessRope(80) },
+    { id: 'u4', n: '影の道', s: '地上から塔の上まで', sub: '覚えた技をつなぎ、地上から塔の頂上へ登ります', theme: 'hon8', limit: 100, ki: 100, y: 6, make: b => b
+      .plat(9).sec('quad').quad(6, 2.1).plat(7).sec('wall').wall(8, 3.4).plat(6).sec('log').log(20, 2.4, [0.35, 0.75]).plat(8).sec('sori').sori().plat(5)
+      .sec('swing').swing(3.8, 3.2).swing(6.6, 3.6).gap(4.6).plat(8).sec('salmon').salmon(5).plat(7).sec('spider').spider(1.6, 10, 0.6).gap(0, -0.8).plat(7)
+      .sec('lift').lift(3, 30, 0.2, 0.3).lift(7, 40, 0.155, 0.32).plat(11).sec('fbar').fbar(5, 1.9).plat(6).sec('cliff').cliff([[2.8, 0], [2.6, 0.5, 1], [2.6, -0.4, 1]]).plat(6)
+      .sec('chime').chime(3.2, 7, 1.5, 0.5).gap(4.6, -0.3).plat(7).sec('pipe').pipe(13, 2.8).plat(5).spire(8, 12) }
   ];
   const hc = {};
   function honsen(i) {
-    if (hc[i]) return hc[i]; const s = HONSEN[i], b = new Build(s.y); b.startY = b.y; s.make(b);
-    return hc[i] = b.done({ id: s.id, name: s.n, sub: s.sub, theme: s.theme, limit: s.limit, rest: s.rest, stg: i, tower: b.tower });
+    if (hc[i]) return hc[i]; const s = HONSEN[i] || URA[i - 4], b = new Build(s.y); b.startY = b.y; s.make(b);
+    return hc[i] = b.done({ id: s.id, name: s.n, sub: s.sub, theme: s.theme, limit: s.limit, rest: s.rest, stg: i, tower: b.tower, towerX: b.towerX, ropeY: b.ropeY, climb: s.climb, dark: s.dark, dry: s.dry, sky: s.sky, ki: s.ki });
   }
   const cache = {};
   function stage(i) {
@@ -178,6 +204,6 @@
   }
   /* 部品1つだけのコース(検証用) */
   function sample(key, f, seed) { const b = new Build(key === 'koi' ? 12 : 6); b.startY = b.y; b.plat(15).sec(key); SEG[key](b, f, rng(seed)); b.goal(12); return b.done({ id: key, name: key + ' ' + f, theme: 'unga', limit: 60 }); }
-  Y.course = { HON, HONSEN, honsen, STAGES, OBST, SEG, stage, endless, sample, Build, rng };
+  Y.course = { HON, HONSEN, URA, honsen, STAGES, OBST, SEG, stage, endless, sample, Build, rng };
   if (typeof module !== 'undefined') module.exports = Y;
 })(typeof window !== 'undefined' ? window : globalThis);

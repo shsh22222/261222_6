@@ -1,7 +1,7 @@
 /* カゲトビ: 音。曲も効果音もその場で合成する(曲はこのゲームのための書き下ろし) */
 (function (root) {
   'use strict';
-  const Y = root.YOI; let ac = null, pmp, out, mus, sfx, noise, rev, cur = null, step = 0, next = 0, timer = 0, heat = 0; const S = { bgm: true, sfx: true };
+  const Y = root.YOI; let ac = null, pmp, out, mus, sfx, noise, rev, cur = null, step = 0, next = 0, timer = 0, heat = 0, last = 0, rise = 0, thin = 0; const S = { bgm: true, sfx: true };
   const YO = [0, 2, 5, 7, 9], MI = [0, 1, 5, 7, 8], NI = [0, 3, 5, 7, 10];
   /* 旋律は「音階の何番目か」。16分音符で並べる。. は休み、- はのばす */
   // don ka clap sub は x=鳴る、hat は x=閉 o=開。bass は小節ごとの音階番号
@@ -12,10 +12,16 @@
     kojo:{bpm:132,root:57,sc:MI,a:'0.02..4-..3.1.0.0.02..3-4-..1-..',b:'5--4--3-2--3--1-5--4--3-4---7-6-',bass:'00004213',don:'x..x......x..x..',ka:'......x........x',clap:'....x.......x..x',hat:'x.xxx.xo',sub:'x..x..x...x..x..'},
     keikoku:{bpm:104,root:60,sc:KU,a:'0---2---4-------3---1---2-------',b:'7-----5-4---....6---5---3---4---',bass:'00442243',don:'x.........x.....',ka:'...x.......x..x.',clap:'........x.......',hat:'....x..x',sub:'x.......x.x.....'},
     dome:{bpm:148,root:57,sc:NI,a:'0..2..4-5.4.3...5..4..3-2.3.4-..',b:'7-7.9-6.7--5..8-9-7.8-5.4.6.7---',bass:'00412413',don:'x...x...x...x.xx',ka:'..x..x..x.x..x.x',clap:'....x...',hat:'xxox',sub:'..xx'},
-    hon1:{bpm:138,root:62,sc:YO,a:'0.2.4.5-4.2.0---2.4.5.7-5.4.2---',b:'7-.7.5.4-.5.7---9-.9.7.5-.4.5---',bass:'00334411',don:'x..x..x.x..x..x.',ka:'..x...x...x...xx',clap:'....x.......x...',hat:'x.xo',sub:'..x...x.'},
-    hon2:{bpm:146,root:59,sc:NI,a:'0.00..3-2.0.4---0.00..5-4.3.2---',b:'7.7.5.4.5-..7.9-7.5.4.3.4-..2---',bass:'00441133',don:'x...x.x.x...x.xx',ka:'..x....x..x....x',clap:'....x.......x..x',hat:'xxxo',sub:'x..x..x.x..x..x.'},
-    hon3:{bpm:76,root:55,sc:MI,a:'0-------3-------2-------------..',b:'5-------4-------3-------1-----..',bass:'00002200',don:'x...............',ka:'..........x.....',clap:'................',hat:'....',sub:'x.........x.....'},
-    hon4:{bpm:160,root:57,sc:NI,a:'0.0.3.0.4.0.3.2.0.0.5.0.4.3.2.4.',b:'7.7.9.7.8.7.5.4.5.5.7.5.9.8.7---',bass:'00223344',don:'x.x.x.x.x.x.x.xx',ka:'.x.x.x.x.x.x.x.x',clap:'....x.......x...',hat:'xxxx',sub:'x...x.x.x...x.x.'}};
+    /* lead: f=笛だけ s=三味線だけ。q は四つの旋律を順に引く */
+    hon1:{lead:'f',bpm:126,root:62,sc:YO,a:'0.2.4.5-4.2.0---2.4.5.7-5.4.2---',b:'7-.7.5.4-.5.7---9-.9.7.5-.4.5---',bass:'00334411',don:'x..x..x.x..x..x.',ka:'..x...x...x...xx',clap:'....x.......x...',hat:'x.xo',sub:'..x...x.'},
+    hon2:{lead:'s',bpm:144,root:59,sc:NI,a:'0.00..3-2.0.4---0.00..5-4.3.2---',b:'7.7.5.4.5-..7.9-7.5.4.3.4-..2---',bass:'00441133',don:'x...x.x.x...x.xx',ka:'..x....x..x....x',clap:'....x.......x..x',hat:'xxxo',sub:'x..x..x.x..x..x.'},
+    hon3:{bpm:72,root:55,sc:MI,a:'0-------3-------2-------------..',b:'5-------4-------3-------1-----..',bass:'00002200',don:'x...............',ka:'..........x.....',clap:'................',hat:'....',sub:'x.........x.....'},
+    hon4:{bpm:160,root:57,sc:NI,a:'0.0.3.0.4.0.3.2.0.0.5.0.4.3.2.4.',b:'7.7.9.7.8.7.5.4.5.5.7.5.9.8.7---',bass:'00223344',don:'x.x.x.x.x.x.x.xx',ka:'.x.x.x.x.x.x.x.x',clap:'....x.......x...',hat:'xxxx',sub:'x...x.x.x...x.x.'},
+    hon5:{lead:'f',bpm:84,root:62,sc:MI,a:'0-----1---4-----3-----1-0-......',b:'5-----4---3-----4---3-1-------..',bass:'00110033',don:'x...............',ka:'................',clap:'................',hat:'....',sub:'x.......x.......'},
+    hon6:{bpm:58,root:55,sc:KU,a:'0-------2---3-------2-------....',b:'5-------4-------3---2-------....',bass:'00220033',don:'................',ka:'................',clap:'................',hat:'....',sub:'x...............'},
+    hon7:{bpm:150,root:57,sc:YO,a:'0.2.4.2.5.4.2.0.0.2.4.5.7.5.4.2.',b:'7.7.5.7.9.7.5.4.5.5.4.5.7.9.7---',bass:'00334455',don:'x..x..x.x..x..x.',ka:'.x..x..x.x..x..x',clap:'....x.......x...',hat:'xxxo',sub:'x..x..x.x..x..x.'},
+    hon8:{bpm:168,root:57,sc:NI,a:'',b:'',bass:'00334411',don:'x..x..x.x..x..xx',ka:'..x..x...x..x.x.',clap:'....x.......x...',hat:'xxxo',sub:'x.x...x.x..x..x.'}};
+  SONG.hon8.q=[1,2,3,4].map(i=>SONG['hon'+i].a);
   function init() {
     if (ac) { if (ac.state !== 'running') ac.resume(); return; } const C = root.AudioContext || root.webkitAudioContext; if (!C) return; try { ac = new C(); } catch (e) { return; }
     const lim = ac.createDynamicsCompressor(); lim.threshold.value = -12; lim.ratio.value = 6; lim.connect(ac.destination); out = ac.createGain(); out.gain.value = 0.85; out.connect(lim); mus = ac.createGain(); mus.gain.value = S.bgm ? 0.8 : 0; mus.connect(out); pmp = ac.createGain(); pmp.connect(mus); sfx = ac.createGain(); sfx.gain.value = S.sfx ? 0.9 : 0; sfx.connect(out);
@@ -33,17 +39,17 @@
   const deg = (s, k) => s.root + s.sc[((k % 5) + 5) % 5] + 12 * Math.floor(k / 5);
   function sched(){
     if(!cur||!S.bgm||!ac||ac.state!=='running')return;
-    const s=SONG[cur],d=15/(s.bpm*(1+heat*.09)),now=ac.currentTime,slow=s.bpm<110;
+    const s=SONG[cur],d=15/((s.bpm+Math.min(42,rise*6))*(last?last>1?1.156:1.0875:1+heat*.09)),tr=(last?2:0)+Math.min(7,rise),now=ac.currentTime,slow=s.bpm<110;
     if(next<now){const k=next<now-1?0:Math.ceil((now-next)/d);step+=k;next=k?next+k*d:now+.05;}
     for(;next<now+.2;step++,next+=d){
-    const t=next,i=step%16,bar=(step>>4)%8,ph=bar>>1,l=ph===2?s.b:s.a,c=l[step%32],b=+s.bass[bar],m=deg(s,b),at=k=>s[k][i%s[k].length],h=at('hat');
+    const t=next,i=step%16,bar=(step>>4)%8,ph=bar>>1,l=s.q?s.q[ph]:ph===2?s.b:s.a,c=last>1||thin>1?'.':l[step%32],b=+s.bass[bar],m=deg(s,b)+tr,at=k=>s[k][i%s[k].length],h=at('hat');
     if(at('don')==='x'){don(t,i%8?.36:.5,mus,i%8?150:112);osc('triangle',480,t,.001,.24,.06,mus,170);pmp.gain.setTargetAtTime(.45,t,.004);pmp.gain.setTargetAtTime(1,t+.05,d*.9);}
     if(at('ka')==='x')ka(t,.13,mus);
     if(at('clap')==='x'){nz('bandpass',1500,1.2,t,.001,.3,.03,mus);nz('bandpass',1900,1,t+.014,.002,.34,.14,mus,1300);}
     if(h!=='.'||heat>.6)nz('highpass',7000,.7,t,.001,h==='o'?.12:h==='x'?.08:.05,h==='o'?.16:.04,mus);
     if(at('sub')==='x'){osc('sine',hz(m-24),t,.008,.24,d*2.4,pmp);osc('square',hz(m-12),t,.004,.06,d*2,pmp);}
-    if(slow?i%8===4:i%2===0)shami(deg(s,b+[0,2,4,2,3,2,4,5][i>>1])-12,t,.05,pmp);
-    if(c>='0'&&c<='9'){let n=1;while(l[(step+n)%32]==='-'&&n<8)n++;const u=deg(s,+c)+12;if((ph===3)===!!(step>>7&1))fue(u,t,d*(n+.8),.17,pmp);else shami(u,t,.17,pmp);}
+    if(!thin&&(slow?i%8===4:i%2===0))shami(deg(s,b+[0,2,4,2,3,2,4,5][i>>1])-12+tr,t,.05,pmp);
+    if(c>='0'&&c<='9'){let n=1;while(l[(step+n)%32]==='-'&&n<8)n++;const u=deg(s,+c)+12+tr;if(s.lead?s.lead==='f':(ph===3)===!!(step>>7&1))fue(u,t,d*(n+.8),.17,pmp);else shami(u,t,.17,pmp);}
     }}
   const T = () => ac.currentTime;
   const FX = {
@@ -56,7 +62,15 @@
   };
   Object.assign(FX,{
     pip(k){const t=T(),f=k===2?1568:k===1?1318:1046;osc('sine',f,t,.002,.42,k===2?.6:.13,sfx,0,1);osc('square',f*2,t,.002,.05,k===2?.4:.06,sfx);},
-    buzzer(){const t=T();osc('sawtooth',185,t,.01,.34,1.1,sfx,178);osc('sawtooth',233,t,.01,.26,1.1,sfx,226);osc('square',92,t,.01,.3,1.1,sfx);},
+    buzzer(){const t=T();[['sawtooth',185,.34],['sawtooth',233,.26],['square',92,.3]].forEach(([w,f,v])=>{const o=ac.createOscillator(),g=ac.createGain();o.type=w;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.setValueAtTime(v,t+.9);g.gain.exponentialRampToValueAtTime(.0001,t+1.2);o.connect(g);g.connect(sfx);o.start(t);o.stop(t+1.25);});},
+    /* 綱を引く音。高く登るほど音階が上がり、急ぎすぎると息だけの弱い音になる */
+    pull(a){const t=T();if(a.k<.99){nz('bandpass',350,1.2,t,.01,.25,.07,sfx);return;}nz('bandpass',700,1.4,t,.008,.5,.07,sfx,1500);const n=a.n||0;osc('triangle',hz(57+NI[n%5]+12*Math.floor(n/5)),t,.003,a.r?.3:.2,.12,sfx);if(a.r)don(t,.5,sfx,140);},
+    drop(){const t=T();nz('bandpass',2400,1.2,t,.01,.7,.35,sfx,500);osc('sawtooth',300,t,.01,.12,.3,sfx,120);},
+    heart(){const t=T();osc('sine',150,t,.004,.9,.1,sfx,70);osc('sine',120,t+.13,.004,.5,.1,sfx,60);},
+    full(){const t=T();osc('sine',1760,t,.002,.3,.06,sfx);osc('sine',2637,t+.03,.002,.16,.1,sfx);},
+    lap(n){const t=T(),b=69+Math.min(12,n);[0,4,7,12].forEach((k,i)=>osc('triangle',hz(b+k),t+i*.06,.004,.24,.4,sfx,0,1));kane(t,1,sfx);don(t,.9,sfx,96);},
+    thunder(){const t=T();nz('highpass',2600,.6,t,.002,.35,.09,sfx,1200);nz('lowpass',420,.6,t+.06,.05,.9,1.5,sfx,70,1);osc('sine',62,t+.06,.05,.4,1.1,sfx,34);},
+    lights(){const t=T();for(let i=0;i<7;i++){ka(t+i*.05,.3,sfx);osc('triangle',hz(62+i*3),t+i*.05,.002,.14,.12,sfx);}},
     push(){const t=T();ka(t,.9,sfx);don(t+.02,1.1,sfx,70);[0,4,7,12].forEach((k,i)=>osc('triangle',hz(74+k),t+.05+i*.03,.003,.24,.9,sfx,0,1));},
     rung(b){const t=T();osc('square',b?740:620,t,.001,.2,.05,sfx,300);osc('sine',b?1480:1240,t,.001,.24,.3,sfx,0,1);nz('bandpass',2600,2,t,.001,.45,.04,sfx);don(t,.5,sfx,120);},
     heave(h){const t=T();osc('sawtooth',90+h*70,t,.004,.2,.1,sfx,70+h*60);nz('bandpass',600+h*500,2,t,.002,.34,.07,sfx);},
@@ -75,7 +89,7 @@
   const clampv = v => Math.min(0.55, 0.12 + (v || 0) * 0.024);
   Object.assign(S, {
     init, play(k, a) { if (!ac || ac.state !== 'running' || !S.sfx) return; try { FX[k] && FX[k](a); } catch (e) { S.err = k + ': ' + e.message; /* 音が出なくても遊べる */ } },
-    music(k) { if (cur === k) return; cur = k; step = 0; if (ac) next = ac.currentTime + 0.12; }, heat(v) { heat = v; }, set(k, v) { S[k] = v; if (ac) (k === 'bgm' ? mus : sfx).gain.setTargetAtTime(v ? (k === 'bgm' ? 0.8 : 0.9) : 0, ac.currentTime, 0.05); }, duck(on) { if (ac && S.bgm) mus.gain.setTargetAtTime(on ? 0.25 : 0.8, ac.currentTime, 0.08); }, sleep(on) { if (ac) on ? ac.suspend() : ac.resume(); }, node: () => out, names: () => Object.keys(FX)
+    music(k) { if (cur === k) return; cur = k; step = 0; if (ac) next = ac.currentTime + 0.12; }, heat(v) { heat = v; }, last(v) { last = v; }, rise(v) { rise = v; }, thin(v) { thin = v; }, set(k, v) { S[k] = v; if (ac) (k === 'bgm' ? mus : sfx).gain.setTargetAtTime(v ? (k === 'bgm' ? 0.8 : 0.9) : 0, ac.currentTime, 0.05); }, duck(on) { if (ac && S.bgm) mus.gain.setTargetAtTime(on ? 0.25 : 0.8, ac.currentTime, 0.08); }, sleep(on) { if (ac) on ? ac.suspend() : ac.resume(); }, node: () => out, names: () => Object.keys(FX)
   });
   Y.sound = S;
 })(window);

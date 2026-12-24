@@ -1,5 +1,5 @@
 /* 自動探索: 各コースが「落ちずに・時間内に」クリアできることを、本物の物理で確かめる。
-   node kagetobi/tests/solve.js [会場番号1〜5 | 本戦 s1〜s4 | endless シード | parts 0〜7] */
+   node kagetobi/tests/solve.js [会場番号1〜5 | 本戦 s1〜s4・裏本戦 s5 s6 s8 | endless シード | parts 0〜7] */
 const path = require('path'); require(path.join(__dirname, '../js/sim.js')); require(path.join(__dirname, '../js/gym.js')); require(path.join(__dirname, '../js/course.js'));
 const { Sim } = globalThis.YOI.sim, C = globalThis.YOI.course;
 const ACT = [[1, 0], [1, 1], [0, 0], [0, 1]], HOLD = 6; // 0.05秒ごとに入力を選ぶ
