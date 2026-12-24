@@ -96,3 +96,7 @@ node tests/balance.js 6 cup
 ```bash
 node tests/balance.js 4 duo
 ```
+
+## 同じリポジトリのほかのゲーム
+
+- [ヨイトビ](yoitobi/README.md): 落ちたら終わりの夜祭り障害走(`yoitobi/index.html`)

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ヨイトビ</title>
+<meta name="claude:search" content="Yoitobi, an original 3D obstacle-course action game for phones, in Japanese. Hold left to run, press right to jump; the same two buttons swing, climb, glide and balance across fifteen festival-themed obstacles over night water, such as paper goldfish nets that tear, giant drums, lantern swings and kites. One fall ends the run and the clock is ticking. Five stages, a no-fall run through all five, an endless daily course, ghosts, medals and masks to collect. Also: athletic, platformer, parkour, time attack.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#1b1430">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ヨイトビ">
+<meta name="description" content="落ちたら終わりの夜祭り障害走。親指ふたつで遊ぶ、オリジナルの3Dアスレチックゲーム">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Reggae+One&family=Zen+Maru+Gothic:wght@700;900&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="c" aria-label="夜祭りの水上コース"></canvas>
+
+<div id="hud" hidden>
+  <div id="pad" aria-hidden="true">
+    <div class="zone l"><div class="key"><b id="kL">走る</b></div></div>
+    <div class="zone r"><div class="key"><b id="kR">跳ぶ</b></div></div>
+  </div>
+  <div id="top">
+    <div id="clock"><b id="tm">60.0</b></div>
+    <div id="prog"><div id="ticks"></div><i id="gdot"></i><i id="dot"></i></div>
+    <div id="score" hidden><b id="dist">0</b><span>m</span></div>
+  </div>
+  <div id="kon"><i></i><b id="konN">0</b></div>
+  <button id="pauseB" class="round" aria-label="一時停止"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  <div id="talk" role="status"><small id="who"></small><p id="say"></p></div>
+  <div id="hint"><b></b><span></span></div>
+  <div id="gauge" aria-hidden="true"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="24"/><circle id="gArc" cx="30" cy="30" r="24"/></svg><b>握</b></div>
+  <div id="lean" aria-hidden="true"><i></i><u></u></div>
+</div>
+<div id="fx" aria-hidden="true"></div>
+<div id="count" aria-hidden="true"></div>
+<div id="flash"></div>
+
+<main id="ui">
+  <section id="load" class="scr on"><h1 class="logo"><span>ヨ</span><span>イ</span><span>ト</span><span>ビ</span></h1><p>提灯に火をいれています…</p></section>
+</main>
+
+<script src="vendor/three.min.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/course.js"></script>
+<script src="js/art.js"></script>
+<script src="js/hero.js"></script>
+<script src="js/world.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/talk.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
