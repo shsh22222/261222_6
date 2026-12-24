@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const KEY = 'mofu-open-v1';
   /* 学びの記録。skill=段位のもと learn=クイズの復習 drill=練習の段階 last=前の試合の数字 advice=コートで意識すること */
-  const fresh = () => ({ duo: { mate: 'pen', lv: '3.0', rally: false, pts: 7, help: false }, skill: {}, fade: { lv: 2, run: 0, bad: 0 }, learn: {}, drill: {}, last: {}, advice: null, daily: { wk: 0, n: 0, day: 0, tot: 0 }, hand: 'R', hintLv: 3, seen002: false, feet: 'self', served: 0 });
+  const fresh = () => ({ duo: { mate: 'pen', lv: '3.0', rally: false, pts: 7, help: false }, skill: {}, fade: { lv: 2, run: 0, bad: 0 }, learn: {}, drill: {}, last: {}, advice: null, daily: { wk: 0, n: 0, day: 0, tot: 0 }, hand: 'R', hintLv: 3, seen002: false, feet: 'self', served: 0, two: 0 });
   const save = Object.assign(fresh(), { star: 0, paddles: ['std'], paddle: 'std', char: 'ham', chars: ['ham'], step: 0, lap: 0, awards: [], best: 0, lost: 0, taught: false, ran: false, bgm: true, se: true, vib: true, calm: false, hint: true, tot: { win: 0, rally: 0, perfect: 0, smash: 0, games: 0 } }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })());
   /* こわれた保存データや、古い版の保存データを直す */
   (() => {
@@ -118,10 +118,10 @@
     o = o || {};
     if (pool.length < 10) { const d = document.createElement('div'); d.className = 'f'; d.innerHTML = '<span></span>'; $('fx').append(d); pool.push(d); }
     const d = pool[pi++ % pool.length], s = document.createElement('span'); s.textContent = s.dataset.t = t; d.replaceChildren(s);
-    const size = Math.min(o.size || 34, (innerWidth * 0.92) / Math.max(3, t.length)), half = (size * t.length) / 2 + 8;
+    const size = Math.min(o.size || 34, (innerWidth * 0.92) / Math.max(3, t.length)), half = size * t.length * 0.55 + 10;
     d.style.cssText = `--s:${size}px;--c:${o.color || '#fff'};--k:${o.edge || '#3a2430'};--d:${o.d || 0.8}s;--r:${o.r === undefined ? -6 : o.r}deg;transform:translate(${Math.max(half, Math.min(innerWidth - half, x))}px,${Math.max(140, y)}px)`;
   };
-  UI.banner = (t, o) => UI.pop(t, innerWidth / 2, innerHeight * 0.42, Object.assign({ size: 62, d: 1.3 }, o));
+  UI.banner = (t, o) => UI.pop(t, innerWidth / 2, innerHeight * ((o && o.at) || 0.42), Object.assign({ size: 62, d: 1.3 }, o));
   UI.clearFx = () => pool.forEach(d => d.replaceChildren());
   UI.lines = v => { if (!M.calm) $('lines').animate([{ opacity: v, transform: 'scale(1.25) rotate(0deg)' }, { opacity: v, transform: 'scale(1.05) rotate(3deg)', offset: 0.5 }, { opacity: 0, transform: 'scale(1) rotate(5deg)' }], { duration: 340 }); }; // 集中線
   UI.flash = (c, v) => { const f = $('flash'); if (M.calm) return; f.style.background = c; f.animate([{ opacity: v || 0.6 }, { opacity: 0 }], { duration: 260 }); };

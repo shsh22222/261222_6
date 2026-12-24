@@ -46,6 +46,21 @@ test('キッチンの中でノーバウンドの球に手を出すと反則。�
   const s = one({ me: [0.3, 1.2], shot: 7, from: [0, 1, -2.3], to: [0.4, 3.6], T: 0.7, margin: 0.3 }); s.press('drive'); const ev = go(s, 3, q => q.steer(0, -0.2)); assert.equal(res(ev).reason, 'kitchen');
   const q = one({ me: [0, 2.6], shot: 7, from: [0, 0.6, -2.2], to: [0.4, 1.2], T: 1.1, margin: 0.3 }); q.press('dink'); const r = res(go(q, 7, chase)); assert.ok(r.hit && r.inn, r.reason);
 });
+const early = (shot, o) => one({ me: [0.3, 3.4], foes: [[0, -6.5]], shot, from: [0, 0.9, -6.2], to: [0.3, 5.6], T: 1.1, margin: 0.3 }, o);
+test('ツーバウンドルール: サーブとリターンを、弾む前に打つと反則。4球目からは打てる', () => {
+  for (const shot of [2, 3]) { const s = early(shot); s.press('drive'); assert.ok(s.tooFar, '前に出すぎの合図'); const r = res(go(s, 7)); assert.equal(r.reason, 'twobounce', `${shot}球目`); assert.equal(s.stats.two, 1); }
+  const s = early(4); s.press('drive'); const ev = go(s, 7); assert.ok(my(ev) && my(ev).vol, '4球目はボレーできる'); assert.notEqual(res(ev).reason, 'twobounce');
+});
+test('弾む所の後ろにいれば、早く押しておいても反則にならず、弾んでから打つ', () => {
+  for (const shot of [2, 3]) for (const kind of ['drive', 'dink', 'slice', 'lob']) for (let k = 0; k < 12; k++) { const s = one({ me: [1.4, 7], shot, from: [-1.2, 0.8, -6.6], to: [0.4 + k * 0.18, 4 + k * 0.17], T: 1.3, margin: 0.3 }, { rng: rngOf(k) }); s.press(kind); const ev = go(s, 7, chase), r = res(ev); assert.notEqual(r.reason, 'twobounce', `${shot} ${kind} ${k}`); assert.ok(my(ev) && !my(ev).vol, `${shot} ${kind} ${k}`); }
+});
+test('前に出すぎても、ボタンを押さなければ反則にならない', () => { const ev = go(early(3), 7); assert.ok(!ev.some(e => e.type === 'foul')); assert.equal(res(ev).reason, 'winner'); });
+test('ツーバウンド違反は、はじめの数回は注意だけでやり直し。そのあとは相手の得点になる', () => {
+  const s = mk({ warn: 2, first: 1 }); for (let n = 0; n < 3; n++) { s.startRally(); Object.assign(s, { state: 'rally', rally: 1 }); s.ball.hitter = 1; const before = s.score.slice(); s.foul('twobounce'); const ev = s.drain(); assert.equal(ev.some(e => e.type === 'let'), n < 2, `${n + 1}回目`); assert.equal(s.score[1], before[1] + (n < 2 ? 0 : 1)); assert.equal(s.state, 'dead'); }
+});
+test('ダブルスで味方あてのサーブは、自分には打てない', () => {
+  let n = 0; for (let k = 0; k < 16; k++) { const s = new Run({ rng: rngOf(k), target: 7, first: 1, lv: [null, '4.0', '4.0', '4.0'] }); s.sc.pts[1] = k % 2; s.startRally(); if (s.rv === 0) s.rv = 2; if (s.sv % 2 !== 1) continue; let hit = null; for (let i = 0; i < 900 && !hit; i++) { if (s.state === 'rally' && s.ball.hitter === 1 && s.rally === 1) { s.a[0].x = s.land ? s.land.x : 0; s.a[0].z = 6; if (!s.arm) s.press('drive'); } s.step(1 / 120); hit = s.drain().find(e => e.type === 'hit' && e.side === 0) || (s.state === 'dead' && { by: -1 }); } n++; assert.notEqual(hit.by, 0); } assert.ok(n > 8);
+});
 test('強い球は相手を後ろへ押す', () => {
   const s = mk({ solo: { ai: { err: 0, pop: 0, def: 0 }, speed: 9 } }); let z0 = null, z1 = null, n = 0; s.a[1].plan = null; s.a[1].z = -5; s.a[1].vz = 0; s.knock(s.a[1], 0.8); for (const e of s.drain()) if (e.type === 'knock') n++; z0 = s.a[1].z; s.state = 'rally'; for (let i = 0; i < 24; i++) s.move(s.a[1]); z1 = s.a[1].z; assert.equal(n, 1); assert.ok(z1 < z0 - 0.2, `${z0} → ${z1}`);
 });

@@ -10,7 +10,8 @@
 
   class Run extends Duo {
     constructor(o) {
-      super(o); this.st = { x: 0, z: 0 }; this.arm = null; this.zone = null; this.ch = 0; this.planted = false; this.zt = 0; this.toss = -1; this.auto = !!o.auto; this.help = o.assist === undefined ? 1 : o.assist; this.a[0].moved = -9;
+      super(o); this.st = { x: 0, z: 0 }; this.arm = null; this.zone = null; this.ch = 0; this.planted = false; this.zt = 0; this.toss = -1; this.auto = !!o.auto; this.help = o.assist === undefined ? 1 : o.assist; this.warn = o.warn || 0; // warn=ツーバウンド違反を注意だけで済ませる残り回数
+      this.a[0].moved = -9;
       if (this.mode === 'endless') this.moveBowl();
     }
     /* ---- 入力 ---- */
@@ -77,16 +78,29 @@
     }
     /* 自分の打球。打ったら true */
     hero() {
-      const a = this.a[0], b = this.ball; if (a.dive > 0 || b.hold > 0) return false;
+      const a = this.a[0], b = this.ball; if (a.dive > 0 || b.hold > 0) return false; if (this.rally === 1 && this.rv !== 0) { this.zone = null; return false; } // 味方あてのサーブは、味方が受ける
       if (--this.zt <= 0) { this.zt = 5; if (!this.planted) this.scan(); }
       if (!this.arm) return false;
+      if (!this.planted && this.early()) return this.foul('twobounce');
       if (!this.planted) {
         const L = this.local(), Z = this.zone, far = Z && Math.hypot(Z.bx - a.x, Z.bz - a.z) > 0.9;
         if (L && (this.idle || L.t - this.t < 0.3 || !far || high(Z.y) + 0.3 <= L.sc + 0.25)) { a.plan = L; a.hand = L.hand; this.planted = true; this.emit('plant', {}); }
-        else if (!L && this.t - this.foeT > 0.2) { const p = this.reach1(); if (p) { if (!p.b && a.z < K + 0.1) { this.stats.kitchen++; this.endRally(1, 'kitchen', 0); return true; } const hand = p.x >= a.x ? 1 : -1; a.hand = hand; a.plan = { t: p.t, x: p.x, y: p.y, z: p.z, bx: p.x - hand * 0.75, bz: Math.max(p.z + 0.1, p.b ? 0.4 : K + 0.2), hand, margin: -0.2, vol: !p.b, v: p.v }; this.planted = this.lunge = true; this.stats.dive++; this.emit('lunge', { x: a.x, z: a.z }); } }
+        else if (!L && this.t - this.foeT > 0.2) { const p = this.reach1(); if (p) { if (!p.b && a.z < K + 0.1) return this.foul('kitchen'); const hand = p.x >= a.x ? 1 : -1; a.hand = hand; a.plan = { t: p.t, x: p.x, y: p.y, z: p.z, bx: p.x - hand * 0.75, bz: Math.max(p.z + 0.1, p.b ? 0.4 : K + 0.2), hand, margin: -0.2, vol: !p.b, v: p.v }; this.planted = this.lunge = true; this.stats.dive++; this.emit('lunge', { x: a.x, z: a.z }); } }
       }
       if (this.planted && this.t >= a.plan.t) { this.hitMe(); return true; }
       return false;
+    }
+    /* ツーバウンドルール: サーブとリターンが、弾む前に手の届く所を通ったか。弾む場所より前に立ってボタンを押していると、打ってしまう */
+    early() {
+      if (this.rally > 2) return false; const a = this.a[0], b = this.ball, L = this.land; if (b.bounces || !L || b.y < 0.25 || b.y > 2.2 || b.z < 0.2) return false;
+      return L.z > a.z + 0.3 && Math.hypot(b.x - a.x, b.z - a.z) < 0.95;
+    }
+    get tooFar() { const a = this.a[0], L = this.land; if (this.state !== 'rally' || this.ball.hitter !== 1 || this.rally > 2 || this.ball.bounces || !L || !this.path || L.z < a.z + 1) return false; const p = this.path.find(q => q.z >= a.z); return !!p && !p.b && p.y < 2.5 && Math.abs(p.x - a.x) < 1.3 && this.ball.z < a.z; } // 前に出すぎ
+    /* 反則。球はその場でこぼれる */
+    foul(reason) {
+      const b = this.ball; this.emit('foul', { reason, x: b.x, y: b.y, z: b.z }); b.vx *= 0.3; b.vz = -3.5; b.vy = 3; this.stats[reason === 'kitchen' ? 'kitchen' : 'two']++;
+      if (reason === 'twobounce' && this.warn > 0 && !this.o.drill) { this.warn--; this.arm = null; this.unplant(); this.zone = null; this.state = 'dead'; this.stateT = 0; for (const a of this.a) { a.plan = null; a.tx = a.x; a.tz = a.z; } this.emit('let', { left: this.warn }); return true; } // 注意だけ。同じ点からやり直す
+      this.endRally(1, reason, 0); return true;
     }
     /* 飛びつき: これ以上は近づかない、という瞬間の球 */
     reach1() {

@@ -49,7 +49,7 @@
   /* ids: [自分, 相手, (味方, 相手2)]。opt: 試合エンジンの設定 */
   function begin(o, ids, opt) {
     P.concat(actors.map(a => a.ch)).forEach(drop); actors = []; const pw = power(o.help); S.call = null;
-    sim = new Run(Object.assign({ me: pw.me, auto: save.feet === 'auto', special: [D.CHARS[ids[0]].special, (D.CHARS[ids[1]] || {}).special || 'curve'], style: ids.map(k => D.NATURE[k] || {}) }, opt));
+    sim = new Run(Object.assign({ me: pw.me, auto: save.feet === 'auto', warn: Math.max(0, 3 - save.two), special: [D.CHARS[ids[0]].special, (D.CHARS[ids[1]] || {}).special || 'curve'], style: ids.map(k => D.NATURE[k] || {}) }, opt));
     P = ids.map((k, i) => new Char(k, { paddle: i ? 'std' : save.paddle, big: SIZE * (k === 'hiyo' ? (ids.length > 2 ? 1.18 : i ? 1.5 : 1.2) : 1) * (i ? 0.97 : 1.04) })); P.forEach(p => { p.jy = 0; W.scene.add(p.root); });
     cur = Object.assign({ snd: pw.snd, mpFoe: false, ids, lastWhy: '' }, o); W.setWide(ids.length > 2); UI.quiet(true); UI.show(null); UI.hud(sim.mode, ids[0], D.CHARS[ids[1]] ? ids[1] : 'ham', o.target || '', ids.length > 2 ? ids : null); W.mode = 'snap'; foc = null; ghost(false); UI.keys(NAMES, null, null, 0);
   }
@@ -94,7 +94,7 @@
       { want: ['drive', 'speedup'], n: 2, aim: 1, tip: `<b>構えたら、スティックでねらう</b>相手のコートに出る印を、黄色い的へ動かしましょう`, no: ['構えてから、スティックを的の方へ倒しましょう', '赤い「強」のボタンです'], make: () => deep(side() * R(0.4, 1.2), 4.7) },
       { want: ['dink', 'drop', 'reset'], n: 2, tip: `<b>低い球は、青い${key('dink')}でドロップ</b>前へ走って、相手のキッチンへそっと落とします。床の色が、合うボタンの色です`, no: ['', '低い球は、青い「落」のボタンで'], make: () => ({ me: [0, 4.2], foes: [[0, -2.6]], shot: 7, from: [0, 0.6, -2.2], to: [side() * R(0.5, 1.4), 1.5], T: 1.35, margin: 0.3 }) },
       { want: ['smash'], n: 2, tip: `<b>浮いた球は、前へ出て${key('drive')}でスマッシュ</b>高いうちに追いつくのがコツです`, no: ['', '前へ出て、高いうちに赤い「強」。低くなるとドライブになります'], make: () => ({ me: [0, 5.4], foes: [[0, -5]], shot: 7, from: [0, 0.8, -4.6], to: [side() * R(0.3, 1), 3.9], T: 1.9, margin: 0.8 }) },
-      { want: ['deep'], n: 1, tip: `<b>下がって打つときは、緑の${key('slice')}</b>深くゆっくり、低く弾みます。前へ出る時間ができます`, no: ['', '緑の「深」のボタンです'], make: () => deep(side() * R(0.6, 1.5), 5.8) },
+      { want: ['deep'], n: 1, tip: `<b>サーブは、1回弾んでから打つ</b>弾む所の後ろで待ち、緑の${key('slice')}で深く返します。サーブした側も、次の球は弾んでから(ツーバウンドルール)`, no: ['', '緑の「深」のボタンです'], make: () => ({ me: [1.4, 7], foes: [[-1.4, -7]], shot: 2, from: [-1.2, 0.8, -6.6], to: [R(0.7, 2), R(4.5, 5.2)], T: 1.35, margin: 0.3 }) },
       { want: ['lob'], n: 1, near: 1, tip: `<b>相手が前にいるときは、黄色い${key('lob')}でロブ</b>頭の上を越します`, no: ['', '黄色い「高」のボタンです'], make: () => Object.assign(deep(side() * R(0.4, 1.2), 4.4), { foes: [[0, -2.6]], from: [0, 0.9, -2.4], T: 1.5 }) }
     ];
     run((function* () {
@@ -107,7 +107,7 @@
           let r = null; cur.done = e => (r = e); const sd = side(); cur.go = null; cur.goal = q.aim ? { x: sd * 2.1, z: -5 } : null; sim.want = T.BTN[q.want[0]] || q.want[0]; sim.drill(q.make()); yield () => r; cur.done = null;
           const id = r.id, right = r.hit && q.want.includes(id), good = right && r.inn && (!q.ch || r.c >= q.ch) && (!q.aim || r.land.x * sd > 0.9);
           if (good) { ok++; UI.banner(ok < q.n ? 'その調子!' : 'ばっちり!', { size: 46, color: '#ffd23e', d: 1 }); S.fx('win'); P[1].play('joy', 0.9); P[0].play('joy', 0.8); yield 1.2; }
-          else { miss++; UI.tip(q.tip + `<span class="no">${r.reason === 'kitchen' ? 'キッチンの中で、弾む前に打つと反則です。1回弾ませましょう' : !r.hit ? '光る場所まで走ってから、ボタンを押しましょう。間に合わなくても、押せば飛びつきます' : right ? q.no[0] || 'おしい! もう一度' : q.no[1]}</span>`); yield 1.6; if (miss >= 6) break; }
+          else { miss++; UI.tip(q.tip + `<span class="no">${r.reason === 'twobounce' ? '弾む前に打つと反則です。弾む所の後ろまで下がって待ちましょう' : r.reason === 'kitchen' ? 'キッチンの中で、弾む前に打つと反則です。1回弾ませましょう' : !r.hit ? '光る場所まで走ってから、ボタンを押しましょう。間に合わなくても、押せば飛びつきます' : right ? q.no[0] || 'おしい! もう一度' : q.no[1]}</span>`); yield 1.6; if (miss >= 6) break; }
         }
       }
       cur.goal = null; UI.tip('<b>これで準備完了です</b>走って、構えて、空いた所へ。試合でも床の色が打ち分けのヒントになります'); S.fx('fanfare'); P.forEach(p => p.play('joy', 2)); yield 3; end();
@@ -150,10 +150,10 @@
     if (sim.mode === 'duo') return onPointDuo(e);
     const w = e.winner, l = 1 - w, mine = w === 0, b = sim.ball, sp = b.special && b.hitter === w, smash = b.kind === 'smash' && b.hitter === w;
     const t = WORD[e.reason]; UI.banner(mine || e.reason !== 'winner' ? t : '抜かれた!', { color: mine ? '#ffe14a' : '#b9d3ff', edge: mine ? '#e0356b' : '#2b3f7a', size: 58 });
-    if (e.reason === 'kitchen' || e.reason === 'out' || e.reason === 'net') S.fx('whistle');
+    if (e.reason !== 'winner') S.fx('whistle');
     P[l].play('sad', 1.6); P[l].feel('sad', 1.9); P[w].play(smash || sp ? 'spin' : 'joy', smash || sp ? 0.75 : 1.4); P[w].feel('happy', 1.9);
     S.fx(mine ? 'win' : 'lose'); S.fx('cheer', { n: clamp(e.rally / 9, 0.5, 2.2) }); W.stage.crowd.cheer = clamp(0.5 + e.rally / 14, 0, 1.4); W.stage.kame.squash(5);
-    UI.talk(sp && mine ? 'smash' : { net: 'net', out: 'out', kitchen: mine ? 'kitchen' : 'kitchenMe', winner: mine ? (smash ? 'smash' : 'winner') : 'lost' }[e.reason], true);
+    UI.talk(sp && mine ? 'smash' : { net: 'net', out: 'out', kitchen: mine ? 'kitchen' : 'kitchenMe', twobounce: 'twobounce', winner: mine ? (smash ? 'smash' : 'winner') : 'lost' }[e.reason], true);
     if (mine && sp) UI.award('sp'); if (!mine && e.reason === 'kitchen') UI.award('kitchen');
     save.tot.rally = Math.max(save.tot.rally, e.rally);
     const show = e.reason === 'winner' && (smash || sp); if (show) { slow(0.3, 0.5); const q = P[l].root.position; run((function* () { yield 0.12; if (!sim) return; foc = { x: q.x, y: 0.8, z: q.z, d: l === 0 ? 6 : 6.6, h: 1.7, a: l === 0 ? 0.3 : -0.25, ly: 0.05 }; W.mode = 'focus'; })()); }
@@ -182,7 +182,7 @@
     P.forEach((p, i) => { if (i % 2 === w) { p.play(i % 2 ? (smash ? 'spin' : 'joy') : 'five', i % 2 ? 1.2 : 0.95); p.feel('happy', 1.8); } else { p.play('sad', 1.1); p.feel(i % 2 ? 'sad' : 'normal', 1.2); } });
     save.tot.rally = Math.max(save.tot.rally, e.rally); if (e.rally >= 12) UI.award('r12'); if (e.rally >= 25) UI.award('r25'); if (e.left) { save.tot.leave = (save.tot.leave || 0) + 1; if (save.tot.leave >= 10) UI.award('leave10'); }
     const why = C.explain(e, sim.foot, cur.lastWhy, !sim.auto); cur.lastWhy = why ? why.id : '';
-    if (why) UI.kame(why.text); else UI.talk({ net: 'net', out: 'out', kitchen: 'kitchenMe', twobounce: 'kitchenMe', winner: mine ? 'winner' : 'lost' }[e.reason], true);
+    if (why) UI.kame(why.text); else UI.talk({ net: 'net', out: 'out', kitchen: 'kitchenMe', twobounce: 'twobounce', winner: mine ? 'winner' : 'lost' }[e.reason], true);
     if (sim.over()) return;
     run((function* () {
       yield why ? 2.5 : 1.7; if (!sim) return; UI.clearFx(); sim.startRally(); const mp = sim.matchPoint();
@@ -204,6 +204,12 @@
     mine(e) { const p = P[e.i]; if (sim.mode !== 'duo' || e.side || sim.rally < 2 || (!e.mid && e.i)) return; if (e.mid) { const [x, y] = near(sim.a[e.i].x, 2.5 * p.scale / 1.28, sim.a[e.i].z, 0); UI.pop(e.i ? 'まかせて!' : 'おねがい!', e.i ? x : near(sim.a[2].x, 2.4, sim.a[2].z, 0)[0], y, { size: 22, r: 0, d: 0.8, color: e.i ? '#a8f0ff' : '#ffe98a' }); } },
     leave(e) { UI.pop('アウト!', ...near(sim.a[e.i].x, 2.3, sim.a[e.i].z, 0), { size: 22, r: 0, d: 0.7 }); },
     foot(f) { if (f.split && f.n >= 2) { P[0].play('split', 0.4); UI.pop('ぴたっ', ...near(f.x, 0.2, f.z, -20), { size: 19, r: 0, d: 0.7, color: '#8ff0c4' }); W.fx.add('ring', { x: f.x, y: 0.05, z: f.z, size: 0.3, grow: 4, life: 0.3, max: 0.3, flat: true, vr: 0, color: '#8ff0c4' }); } },
+    foul(e) { P[0].hit(new T3.Vector3(e.x, e.y, e.z), e.y > 1.35); S.fx('hit', { rally: 0, q: 1, snd: cur.snd }); W.fx.add('ring', { x: e.x, y: e.y, z: e.z, size: 0.35, grow: 6, life: 0.25, max: 0.25, color: '#ff4f63', vr: 0 }); P[0].feel('wow', 1.2); buzz(30); },
+    let(e) { // ツーバウンド違反のはじめの3回: 注意だけで、同じ点からやり直す
+      save.two++; store(); S.fx('whistle'); UI.call(''); UI.banner('弾んでから!', { size: 54, color: '#ffe14a', edge: '#e0356b', d: 2, at: innerWidth > innerHeight ? 0.72 : 0.42 }); W.stage.kame.squash(5);
+      UI.tip(`<b>ツーバウンドルール</b>サーブとリターンは、1回弾んでから打ちます。弾む所の後ろで待ちましょう。今は注意だけで、やり直します${e.left ? `(注意はあと${e.left}回)` : '。次からは相手の得点です'}`);
+      run((function* () { yield 3.6; if (!sim) return; UI.tip(''); UI.clearFx(); sim.startRally(); })());
+    },
     drill(e) { if (cur && cur.done) cur.done(e); else if (M.dojo) M.dojo.result(e); },
     slow(e) { if (e.id === 'ice') { const b = sim.ball; W.iceSpot.visible = true; W.iceSpot.position.set(b.x, 0.028, b.z); W.iceT = 3; S.fx('ice'); W.fx.burst('star', b.x, 0.2, b.z, 14, { color: '#c8f4ff', speed: 4 }); UI.pop('つるっ!', ...near(b.x, 0.5, b.z), { size: 38, color: '#c8f4ff' }); } },
     stop() { S.fx('stop'); UI.pop('ピタッ', ...near(sim.ball.x, sim.ball.y, sim.ball.z), { size: 42, color: '#b8f58a' }); }, unstop() { S.fx('whiff'); W.shake = 0.12; }, reveal() { W.fx.burst('puff', sim.ball.x, 0.4, sim.ball.z, 10, { size: 0.3, speed: 3, g: 0, life: 0.35 }); },
@@ -277,7 +283,7 @@
   const NAMES = { drive: 'ドライブ', dink: 'ドロップ', slice: 'スライス', lob: 'ロブ' };
   /* この球に合うボタン。zone=打点 */
   function advise(z, out) {
-    if (sim.want) return sim.want; if (out && z.vol) return 'out'; const c = Object.assign(sim.ctx(sim.a[0]), { x: z.x, y: z.y, z: z.z, v: z.v || 0, vol: z.vol, margin: Math.max(z.margin, 0) }); return T.BTN[T.light(c).best[0]] || 'drive';
+    if (sim.want) return sim.want; if (out && (z.vol || sim.rally <= 2)) return 'out'; const c = Object.assign(sim.ctx(sim.a[0]), { x: z.x, y: z.y, z: z.z, v: z.v || 0, vol: z.vol, margin: Math.max(z.margin, 0) }); return T.BTN[T.light(c).best[0]] || 'drive';
   }
   const setZone = k => { const m = W.zone.material, t = W.zoneT[k]; if (m.map !== t) { m.map = t; m.needsUpdate = true; } };
   function guides(dt) {
@@ -286,6 +292,12 @@
     if (W.iceT > 0 && (W.iceT -= dt) <= 0) W.iceSpot.visible = false;
     const a = sim.a[0], b = sim.ball, rally = sim.state === 'rally', live = rally && b.hitter === 1, Z = sim.planted ? a.plan : sim.zone, L = sim.land, own = !sim.own[0] || sim.own[0] === a, out = live && L && !sim.inCourt(L.x, L.z) && b.bounces === 0, lv = hintLv(), arm = sim.arm && sim.arm.kind;
     W.land.visible = !!(rally && L && b.bounces === 0); if (W.land.visible) { W.land.position.set(L.x, 0.034, L.z); W.land.scale.setScalar(0.8 + Math.sin(sim.t * 14) * 0.1); W.land.material.color.set(b.hitter ? '#ffffff' : '#ffe14a'); W.land.material.opacity = b.hitter ? 0.9 : 0.55; }
+    /* ツーバウンドルールの合図: 弾む所を大きく見せ、前に出すぎたら呼びかける */
+    if (live && sim.rally <= 2 && b.bounces === 0 && L && !out && own && (sim.rally > 1 || sim.rv === 0)) {
+      W.land.material.color.set('#ffe14a'); W.land.scale.multiplyScalar(1.7);
+      if (guides.two !== sim.rally && lv > 0 && sim.mode !== 'lesson') { guides.two = sim.rally; UI.pop('弾んでから', ...near(L.x, 0.1, L.z, -26), { size: 20, r: 0, d: 1.1, color: '#ffe14a' }); }
+      if (sim.tooFar && guides.far !== sim.rally) { guides.far = sim.rally; UI.pop('下がって! 弾むまで待つ', ...near(a.x, 1.6, a.z, 30), { size: 24, r: 0, d: 1.1, color: '#fff', edge: '#e0264b' }); S.fx('tick'); buzz(20); }
+    } else if (!rally) guides.two = guides.far = 0;
     /* 打点ゾーン: ここに立つと、いちばんよい所で打てる */
     let good = null; const show = cur.go || (live && Z && (own || sim.planted)); W.zone.visible = !!show;
     if (cur.go) { setZone('none'); W.zone.position.set(cur.go.x, 0.04, cur.go.z); W.zone.scale.setScalar(1 + Math.sin(W.t * 7) * 0.08); }

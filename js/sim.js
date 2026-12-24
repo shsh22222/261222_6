@@ -35,7 +35,7 @@
       this.special = o.special || ['cannon', 'curve']; this.baseTempo = o.tempo || 1; this.target = o.target || 7;
       this.t = 0; this.acc = 0; this.A = o.A || ACC; this.score = [0, 0]; this.events = []; this.a = [];
       this.gauge = [0, 0]; this.server = 0; this.rally = 0; this.lives = 3; this.points = 0; this.combo = 0; this.bowl = null;
-      this.stats = { hits: 0, perfect: 0, maxRally: 0, smash: 0, kitchen: 0, special: 0, best: 0, chance: 0, dive: 0, run: 0 };
+      this.stats = { hits: 0, perfect: 0, maxRally: 0, smash: 0, kitchen: 0, two: 0, special: 0, best: 0, chance: 0, dive: 0, run: 0 };
       this.state = 'idle'; this.stateT = 0; this.serveT = 1.15; this.ball = this.newBall();
     }
     actor(side, speed) {
