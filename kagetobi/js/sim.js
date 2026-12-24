@@ -21,7 +21,7 @@
     for (let k = Math.floor(a / q.T); k >= 0 && a - k * q.T < life; k--) out.push(q.x - q.v * (a - k * q.T));
     return out;
   };
-  /* 鯉のぼり滑り台の高さ。最後の2割が反り上がる */
+  /* 巻物すべりの高さ。最後の2割が反り上がる */
   function koiY(q, x) {
     const u = clamp((x - q.x0) / (q.x1 - q.x0), 0, 1), a = Math.min(1, u / 0.8), s = a * a * (3 - 2 * a), l = Math.max(0, (u - 0.8) / 0.2);
     return q.y - q.drop * s + q.lip * l * l;
@@ -228,7 +228,7 @@
       }
       return nx;
     }
-    /* 獅子門: 閉じた口は通れない */
+    /* どんでん扉: 閉じている間は通れない */
     shut(nx) {
       const p = this.p;
       for (let i = this.lo; i < this.parts.length; i++) { const q = this.parts[i]; if ((q.x0 !== undefined ? q.x0 : q.x) > nx + 3) break; if (q.t === 'lion' && p.x <= q.x - 0.85 && nx > q.x - 0.85 && lionShut(q, this.t) && p.y < q.y + 5) { p.vx = 0; return q.x - 0.85; } if (q.t === 'bridge' && !this.d[i].on && p.x <= q.x0 - 0.35 && nx > q.x0 - 0.35 && p.y > q.y - 1) { p.vx = 0; return q.x0 - 0.35; } }

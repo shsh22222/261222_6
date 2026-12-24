@@ -18,7 +18,7 @@
     gap(w, dy) { this.x += w; this.y += dy || 0; return this; }
     sec(key) { this.secs.push({ x: Math.max(0, this.x - 3.5), key }); return this; }
     star(dx, dy) { this.add({ t: 'star', x: this.x + dx, y: this.y + dy }); return this; }
-    arc(w, h, n) { for (let i = 1; i <= n; i++) { const u = i / (n + 1); this.star(w * u, 0.9 + h * 4 * u * (1 - u)); } return this; } // ジャンプの軌道に沿った金平糖
+    arc(w, h, n) { for (let i = 1; i <= n; i++) { const u = i / (n + 1); this.star(w * u, 0.9 + h * 4 * u * (1 - u)); } return this; } // ジャンプの軌道に沿った銭
     cp(len) { this.add({ t: 'cp', x: this.x + 1.6, y: this.y }); return this.plat(len || 7); }
     poi(n, gap) { const r = 1.05; for (let i = 0; i < n; i++) { if (i) this.x += gap || 0; this.add({ t: 'poi', x: this.x + r, y: this.y, r }); this.x += r * 2; } return this; }
     drum(dy, w) { const r = w || 1.2; this.y += dy || 0; this.add({ t: 'drum', x: this.x + r, y: this.y, r }); this.x += r * 2; return this; }
