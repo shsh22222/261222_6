@@ -1,29 +1,12 @@
-/* 難易度の確認: ボット3段階 × 大会7戦。対戦カードごとに別プロセスで並列に走らせる。
-   使い方: node tests/balance.js [試合数] [v] */
+/* 強さの確認。node tests/balance.js [試合数] [ladder|duo] [番号|強さ]。main.js と同じ設定で、腕前ごとの勝率と試合時間を出す */
 'use strict';
-const { play } = require('./bot.js'); const D = require('../js/data.js');
-const { fork } = require('child_process');
-const N = +process.argv[2] || 60, V = process.argv[3] === 'v', only = process.argv[4];
-const LV = [['はじめて', 0.115, 0.15], ['ふつう', 0.07, 0.6], ['じょうず', 0.042, 0.9]];
-function card(i) {
-  const m = D.LADDER[i], row = [], det = [];
-  for (const [nm, sg, sm] of LV) {
-    let w = 0, r = 0, n = 0, hot = 0, tm = 0, reasons = {}, sc = [0, 0];
-    for (let k = 0; k < N; k++) {
-      const l = play({ target: m.target, tempo: m.tempo, ai: m.ai, foe: { speed: m.speed }, me: D.CHARS.ham.me, special: ['cannon', D.CHARS[m.foe].special] }, sg, sm, k * 77 + i);
-      if (!l.over) det.push('終わらない試合: ' + m.foe + ' ' + nm);
-      const s = l.sim.score; sc[0] += s[0] / N; sc[1] += s[1] / N; if (s[0] > s[1]) w++;
-      l.rallies.forEach(x => { r += x; n++; if (x >= 12) hot++; }); tm += l.time;
-      for (const q in l.reasons) reasons[q] = (reasons[q] || 0) + l.reasons[q];
-    }
-    row.push(`${nm} 勝率${Math.round(w / N * 100)}% ${sc.map(x => x.toFixed(1)).join('-')} ラリー${(r / n).toFixed(1)} アツ${Math.round(hot / n * 100)}% ${Math.round(tm / N)}秒`);
-    if (V) det.push('   ' + nm + ' ' + Object.entries(reasons).sort((a, b) => b[1] - a[1]).map(([a, b]) => a + '=' + Math.round(b / n * 100) + '%').join(' '));
-  }
-  return m.foe.padEnd(6) + row.join(' | ') + (det.length ? '\n' + det.join('\n') : '');
-}
-if (only !== undefined) process.send(card(+only));
-else {
-  const out = [];
-  let left = D.LADDER.length;
-  D.LADDER.forEach((_, i) => fork(__filename, [N, V ? 'v' : '-', i]).on('message', t => { out[i] = t; if (!--left) console.log(out.join('\n')); }));
-}
+const { play, LEVEL } = require('./bot.js'), D = require('../js/data.js'), N = +process.argv[2] || 20, what = process.argv[3] || 'ladder', only = process.argv[4];
+const row = (name, mk) => {
+  let out = String(name).padEnd(6); for (const lv of Object.keys(LEVEL)) {
+    let w = 0, t = 0, n = 0, r = 0, q3 = 0, h = 0, dive = 0, run = 0; const why = {}; for (let k = 0; k < N; k++) { const g = play(mk(k), lv, k * 31 + 5); const s = g.sim; if (!g.over) out += ' !終わらない'; if (s.score[0] > s.score[1]) w++; t += g.t; q3 += s.stats.perfect; h += s.stats.hits; dive += s.stats.dive; run += s.stats.run; for (const e of s.pts) { n++; r += e.rally; const key = (e.winner ? '失' : '得') + e.reason; why[key] = (why[key] || 0) + 1; } }
+    out += ` | ${lv} ${Math.round(w / N * 100)}% ${(r / n).toFixed(1)}打 ${Math.round(t / N)}秒 満${Math.round(q3 / h * 100)}% 飛${(dive / n).toFixed(1)} 走${Math.round(run / n)}m`; if (process.argv[5]) out += ' ' + Object.entries(why).sort((a, b) => b[1] - a[1]).map(e => e[0] + Math.round(e[1] / n * 100)).join(' ') + '\n';
+  } console.log(out);
+};
+const { duoOpts, soloOpts } = D;
+if (what === 'ladder') D.LADDER.forEach((m, i) => { if (only === undefined || +only === i) row(m.foe, k => soloOpts(i, 0, 0, { me: D.CHARS.ham.me, first: k % 2, special: ['cannon', D.CHARS[m.foe].special] })); });
+else Object.keys(D.LV).forEach(lv => { if (only === undefined || only === lv) { const ids = Object.keys(D.NATURE); row(lv, k => duoOpts(lv, { target: 7, first: k % 2, me: D.CHARS.ham.me, style: [{}, D.NATURE[ids[k % 8]], D.NATURE.pen, D.NATURE[ids[(k * 3 + 2) % 8]]] })); } });

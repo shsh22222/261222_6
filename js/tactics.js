@@ -22,6 +22,8 @@
     return { own, line: own === 'left' ? p.left + p.gap * 0.6 : p.right - p.gap * 0.6 };
   }
   /* 自分たちの打球の「届く高さ」 arr(相手がノーバウンドで触れる所での最高点)→ 信号 */
+  /* シングルスの戻る場所: 相手の打点 (cx,cz) と、自分のコートの真ん中の奥を結ぶ線の上。z=居たい深さ */
+  const cover = (cx, cz, z) => ({ x: clamp(cx * (C.L - z) / (C.L + Math.abs(cz)), -1.6, 1.6), z });
   const threat = arr => (arr <= 0.75 ? 'green' : arr <= 1.0 ? 'yellow' : 'red');
   /* 次に相手が打つ瞬間までに居たい深さ。z=今の深さ, t=相手が打つまでの秒, spd=m/s */
   function advance(z, arr, t, spd) {
@@ -77,6 +79,7 @@
      c = { shot(何打目), x,y,z(打点), v(来る球の速さ m/s), vol(ノーバウンド), margin(余裕秒), foes:[{x,z},{x,z}], mate:{x,z}, lead(相手が打つまで動ける秒, アーニー用), foeAt:{x,y}(相手の打点) }
      返り値 {id, color, best:[...], avoid:[...], aim, why} */
   function light(c) {
+    if (c.solo) return lightS(c);
     const near = c.z <= 3.1, trans = c.z > 3.1 && c.z <= 5.2, back = c.z > 5.2, sx = Math.sign(c.x) || 1;
     const fz = c.foes.map(f => -f.z), deepF = Math.max(...fz), up = fz.every(z => z < 3.0);
     const xs = c.foes.map(f => f.x).sort((a, b) => a - b), gap = xs[1] - xs[0];
@@ -124,15 +127,33 @@
     return { choice, made: !inn ? -1 : soft ? (arr <= 0.75 ? 2 : arr <= 1.0 ? 1 : 0) : 1 };
   }
 
-  /* 今の3操作(drive=上フリック / dink=タップ / lob=下フリック)を、場面でショット名に読みかえる。
+  /* シングルス: 相手の位置を見て選ぶ。f=相手 {x,z}(相手は z<0) */
+  function lightS(c) {
+    const f = c.foes[0], fz = -f.z, near = c.z <= 3.4, sx = Math.sign(c.x) || 1, open = Math.abs(f.x) < 0.4 ? -sx : -Math.sign(f.x), loose = c.margin === undefined ? 0.3 : c.margin;
+    const col = c.y < 0.6 ? 'red' : c.y < 0.95 ? 'yellow' : 'green', r = (id, color, best, avoid, x, z, why) => ({ id, color, best, avoid, aim: { x, z }, why });
+    if (c.shot === 2) return r('return', 'yellow', ['deep'], ['dink'], open * 1.2, -5.8, '深く返して、前へ出る時間をつくる');
+    if (c.y > 1.45 && c.z < 5.2 && loose >= -0.05) return r('smash', 'green', ['smash'], ['dink', 'lob'], open * 2, -4.8, '浮いた球。相手のいない方へたたく');
+    if (loose < -0.05) return r('late', 'red', ['lob', 'deep'], ['drive', 'speedup'], 0, -5.8, '体勢がくずれた。高く深く返して、戻る時間をつくる');
+    if (fz < 3.6) { // 相手が前にいる
+      if (col === 'red') return r('s-low', 'red', near ? ['dink', 'lob'] : ['drop', 'lob'], ['drive', 'speedup'], open * 1.8, -1.5, '低い球。足元へやさしく落とす');
+      if (near) return col === 'green' ? r('s-net', 'green', ['speedup'], ['dink', 'lob'], open * 2.2, -4.5, '高い球。空いた側へ速く') : r('s-dink', 'yellow', ['dink', 'lob'], ['speedup'], open * 1.9, -1.5, 'まだ低い。落として、浮くのを待つ');
+      return Math.abs(f.x) > 0.8 ? r('s-pass', 'green', ['drive', 'lob'], ['deep'], open * 2.5, -5, '相手が片側に寄った。空いた側を抜く') : r('s-lob', 'yellow', ['lob', 'drop', 'drive'], ['deep'], open * 1.4, -5.9, '相手は真ん中で前。頭の上を越すか、足元へ');
+    }
+    if (near) return col === 'red' ? r('s-short', 'yellow', ['dink'], ['lob', 'drive'], open * 2, -1.3, '相手はうしろ。短く落として走らせる') : r('s-away', 'green', ['speedup', 'dink'], ['lob'], open * 2.4, -4.8, '相手はうしろ。空いた側へ打つか、短く落とす');
+    if (c.z < 5.2 && col === 'green') return r('s-mid', 'green', ['drive'], ['lob'], open * 2.3, -5.2, '胸の高さ。空いた側へ打って、前へ');
+    return col === 'red' ? r('s-deep', 'red', ['deep'], ['drive', 'dink'], open * 1.2, -5.8, '低い球。深いスライスで立て直す') : r('s-rally', 'yellow', ['drive', 'deep'], ['lob'], open * 2.2, -5.6, '空いた側へ深く。相手を走らせる');
+  }
+
+  /* 4つのボタン(drive=ドライブ / dink=ドロップ / slice=スライス / lob=ロブ)を、場面でショット名に読みかえる。
      avoid の angle・line・bigswing は説明文用で、判定には使わない */
   function kindOf(input, c) {
-    if (input === 'lob') return c.shot === 2 ? 'deep' : 'lob';
+    if (input === 'lob') return 'lob'; if (input === 'slice') return 'deep';
     if (input === 'dink') return c.z > 5.2 ? 'drop' : c.z > 3.1 || (c.vol && c.v > 10) ? 'reset' : 'dink';
-    if (c.shot === 2) return 'deep';
-    if (c.y > 1.45 && c.z < 5.2) return 'smash';
-    return c.z > 3.1 ? 'drive' : c.vol && c.v > 10 ? 'counter' : 'speedup';
+    if (c.shot > 2 && c.y > 1.45 && c.z < 5.2) return 'smash';
+    return c.z > 3.1 || c.shot === 2 ? 'drive' : c.vol && c.v > 10 ? 'counter' : 'speedup';
   }
+  /* ショット名 → 押すボタン */
+  const BTN = { smash: 'drive', drive: 'drive', speedup: 'drive', counter: 'drive', atp: 'drive', erne: 'drive', drop: 'dink', dink: 'dink', reset: 'dink', deep: 'slice', lob: 'lob' };
 
   /* ---- 3. AIの腕前。率は1打あたり。確率は推定値(合計の結果だけ levels.js で実データに合わせた) ---- */
   const LEVELS = {
@@ -142,7 +163,7 @@
     '4.5': { serveMiss: .03, retMiss: .035, retDeep: .75, third: { drop: .58, drive: .40, lob: .02 }, dropMiss: .13, dropFloat: .15, driveMiss: .11, dinkMiss: .03, dinkFloat: .05, resetMiss: .12, resetFloat: .14, atkMiss: .10, atkRed: .03, atkYellow: .30, atkGreen: .94, react: .24, spd: 4.1, split: .95, posErr: .15, lag: .08, gap: .005, rushBad: .05, leaveOut: .88, dir: [.52, .34, .14], sp: 15 }
   }; // dir = ディンクの行き先 [斜め, 真ん中, 正面]。3球目のミス率は、深いリターンの後 ×1.6 / 浅いと ×0.8 で使う
 
-  const api = { C, netH, pairX, middle, threat, advance, ideal, posScore, light, kindOf, grade, LEVELS };
+  const api = { C, netH, cover, pairX, middle, threat, advance, ideal, posScore, light, kindOf, BTN, grade, LEVELS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else (root.MOFU = root.MOFU || {}).tactics = api;
 })(typeof window !== 'undefined' ? window : globalThis);

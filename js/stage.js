@@ -157,6 +157,7 @@
   }
 
   /* ---- ワールド ---- */
+  const BALL = 0.15, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   class World {
     constructor(cv) {
       const r = (this.r = new T3.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }));
@@ -175,7 +176,17 @@
       const w = innerWidth, h = innerHeight; this.aspect = w / h;
       this.r.setPixelRatio(Math.min(root.devicePixelRatio || 1, [2, 1.5, 1][this.low])); this.r.setSize(w, h, false);
       this.cam.aspect = this.aspect; this.cam.updateProjectionMatrix();
-      const tan = Math.tan((18 * Math.PI) / 180); this.dist = Math.max(20.5, (this.wide ? 3.3 : 2.95) / (tan * this.aspect) + 3.6); this.dist = Math.min(this.dist, 30);
+      this.fit();
+    }
+    /* 得点表とボタンの間の空いた所に、コート全体がいちばん大きく収まるカメラを決める */
+    fit() {
+      const w = innerWidth, h = innerHeight, tall = w / h < 0.85, u = Math.max(0.84, Math.min(1.35, Math.min(w, h) / 390)), c = new T3.PerspectiveCamera(36, w / h, 0.5, 120);
+      const top = tall ? 1 - (2 * 128 * Math.min(u, 1.1)) / h : 0.7, bot = tall ? -1 + (2 * 196 * u) / h : -0.82, wd = tall ? 0.985 : 0.98; let best = null;
+      for (let pitch = tall ? 0.72 : 0.56; pitch <= (tall ? 0.98 : 0.66); pitch += 0.04) for (let lo = 9, hi = 46, i = 0; i < 16; i++) {
+        const d = (lo + hi) / 2; let a = -8, b = 8, near, far, side; for (let j = 0; j < 14; j++) { const oz = (a + b) / 2; c.position.set(0, Math.sin(pitch) * d, Math.cos(pitch) * d + oz); c.lookAt(0, 0, oz); c.updateMatrixWorld(); near = V(3.2, 0, 7.05).project(c); far = V(0, 0.9, -6.9).project(c).y; side = near.x; if (near.y + far > top + bot) b = oz; else a = oz; }
+        const ok = near.y >= bot && far <= top && side <= wd; if (ok) { hi = d; const s = { pitch, d, oz: a }; if (!best || d < best.d - 0.25) best = s; } else lo = d;
+      }
+      this.view = best || { pitch: 0.8, d: 30, oz: 1 };
     }
     setLow(n) { const sh = n < 2, was = this.low < 2; this.low = n; if (sh !== was) { this.r.shadowMap.enabled = this.sun.castShadow = sh; this.scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); } this.resize(); }
     setStage(id) {
@@ -198,11 +209,11 @@
     }
     makeBall() {
       const c = canvas(256, 128), g = c.getContext('2d'); g.fillStyle = '#f6ff4d'; g.fillRect(0, 0, 256, 128); g.fillStyle = '#8a9a1c'; for (let j = 0; j < 4; j++) for (let i = 0; i < 8; i++) { g.beginPath(); g.ellipse(i * 32 + (j % 2) * 16 + 8, 18 + j * 31, 6.5, 6.5, 0, 0, TAU); g.fill(); }
-      const mat = new T3.MeshToonMaterial({ map: tex(c), gradientMap: toon('#fff').gradientMap, emissive: '#c8d020', emissiveIntensity: 0.35 }), mk = () => { const b = solid(SPH, '#c8b400', { mat, s: [0.165, 0.165, 0.165] }); this.scene.add(b); return b; };
+      const mat = new T3.MeshToonMaterial({ map: tex(c), gradientMap: toon('#fff').gradientMap, emissive: '#c8d020', emissiveIntensity: 0.35 }), mk = () => { const b = solid(SPH, '#c8b400', { mat, s: [BALL, BALL, BALL] }); this.scene.add(b); return b; };
       this.ball = mk(); this.ballX = new T3.Mesh(SPH, new T3.MeshBasicMaterial({ color: '#f6ff4d', transparent: true, opacity: 0.8, depthFunc: T3.GreaterDepth, depthWrite: false })); this.ballX.renderOrder = 6; this.ball.add(this.ballX); this.fakes = [0, 1, 2, 3].map(mk); this.fakes.forEach(f => (f.visible = false));
       const dot = canvas(64, 64), d = dot.getContext('2d'); d.fillStyle = '#fff'; d.beginPath(); d.arc(32, 32, 30, 0, TAU); d.fill(); const dt = tex(dot);
       this.blob = new T3.Mesh(new T3.PlaneGeometry(1, 1), new T3.MeshBasicMaterial({ map: dt, color: '#1a1030', transparent: true, opacity: 0.4, depthWrite: false })); this.blob.rotation.x = -Math.PI / 2; this.blob.position.y = 0.03; this.scene.add(this.blob);
-      this.trailN = 26; this.trail = new T3.InstancedMesh(new T3.SphereGeometry(1, 10, 8), new T3.MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false }), this.trailN); this.trail.frustumCulled = false; this.trail.setColorAt(0, new T3.Color('#fff')); this.scene.add(this.trail); this.tp = []; this.trailColor = '#ffffff';
+      this.trailN = 26; this.trail = new T3.InstancedMesh(new T3.SphereGeometry(1, 10, 8), new T3.MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false }), this.trailN); this.trail.frustumCulled = false; this.trail.setColorAt(0, new T3.Color('#fff')); this.scene.add(this.trail); this.tp = []; this.trailColor = '#ffffff'; this.trailW = 1;
     }
     makeGuides() {
       const flat = (geo, color, op, y) => { const m = new T3.Mesh(geo, new T3.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = y; m.visible = false; m.renderOrder = 1; this.scene.add(m); return m; };
@@ -210,8 +221,14 @@
       this.iceSpot = flat(new T3.CircleGeometry(1.7, 40), '#c8f4ff', 0.75, 0.028);
       const bc = canvas(256, 256), g = bc.getContext('2d'); ['#ff5d8a', '#ffffff', '#ffd23e'].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.arc(128, 128, [124, 88, 50][i], 0, TAU); g.fill(); });
       this.bowl = flat(new T3.PlaneGeometry(1.9, 1.9), '#ffffff', 0.95, 0.03); this.bowl.material.map = tex(bc);
-      const ringM = (a, b, c, o) => { const m = new T3.Mesh(new T3.RingGeometry(a, b, 48), new T3.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthTest: false, depthWrite: false })); m.renderOrder = 9; m.visible = false; this.scene.add(m); return m; };
-      this.ringA = ringM(0.33, 0.4, '#ffffff', 0.95); this.ringB = ringM(0.9, 1, '#ffffff', 0.95); this.ringC = ringM(0, 0.33, '#ffffff', 0.2); this.ringD = ringM(0.36, 0.4, '#e8003a', 0.9);
+      /* 打点ゾーン: 色と一文字で、合うボタンを教える */
+      this.zoneT = {}; const zoneT = (k, c, t, ink) => { const cv = canvas(256, 256), g = cv.getContext('2d'); g.translate(128, 128); const disc = (r, f) => { g.fillStyle = f; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); }; disc(126, '#ffffff'); disc(112, c); disc(84, 'rgba(255,255,255,.28)'); disc(76, c); g.fillStyle = ink || '#fff'; g.font = '400 92px "Mochiy Pop One",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; if (t) g.fillText(t, 0, 8); this.zoneT[k] = tex(cv); };
+      for (const k in M.data.KEYS) { const q = M.data.KEYS[k]; zoneT(k, q.c, q.k, q.ink); } zoneT('none', '#8a7f9c', ''); zoneT('out', '#3a2430', '×');
+      this.zone = flat(new T3.PlaneGeometry(1.5, 1.5), '#ffffff', 0.9, 0.04); this.zone.material.map = this.zoneT.none; this.zone.renderOrder = 2;
+      this.aura = flat(new T3.RingGeometry(0.52, 0.66, 40, 1, Math.PI / 2, TAU), '#ffffff', 0.95, 0.05); this.aura.renderOrder = 3; this.auraBg = flat(new T3.CircleGeometry(0.62, 32), '#ffffff', 0.3, 0.045); this.auraBg.renderOrder = 3;
+      const ac = canvas(128, 128), h = ac.getContext('2d'); h.translate(64, 64); for (const [w, c] of [[17, '#3a2430'], [9, '#fff']]) { h.strokeStyle = c; h.lineWidth = w; h.beginPath(); h.arc(0, 0, 42, 0, TAU); h.stroke(); for (let i = 0; i < 4; i++) { h.rotate(Math.PI / 2); h.beginPath(); h.moveTo(0, 26); h.lineTo(0, 54); h.stroke(); } }
+      this.aim = flat(new T3.PlaneGeometry(1.15, 1.15), '#ffffff', 1, 0.05); this.aim.material.map = tex(ac); this.aim.renderOrder = 3;
+      this.nvz = flat(new T3.PlaneGeometry(6.1, 2.13), '#ff2d55', 0.4, 0.026); this.nvz.position.z = 1.065;
     }
     /* 画面座標(CSSピクセル) */
     project(x, y, z) { const v = V(x, y, z).project(this.cam); return [(v.x * 0.5 + 0.5) * innerWidth, (-v.y * 0.5 + 0.5) * innerHeight]; }
@@ -222,22 +239,22 @@
       if (show) {
         let ox = 0, oy = 0;
         if (b.special === 'tornado' && b.bounces === 0) { const k = Math.min(1, Math.abs(b.z) / 4) * 0.55, a = this.t * 17; ox = Math.cos(a) * k; oy = Math.sin(a) * k; }
-        this.ball.position.set(b.x + vx + ox, Math.max(0.12, b.y + vy + oy), b.z + vz); const s = b.special === 'meteor' ? 0.42 : b.special === 'cannon' ? 0.26 : 0.165; this.ball.scale.setScalar(s);
+        this.ball.position.set(b.x + vx + ox, Math.max(0.12, b.y + vy + oy), b.z + vz); const s = b.special === 'meteor' ? 0.42 : b.special === 'cannon' ? 0.24 : BALL; this.ball.scale.setScalar(s);
         this.ball.rotation.x += b.vz * dt * 2; this.ball.rotation.y += 3 * dt;
-        this.blob.position.x = b.x + vx; this.blob.position.z = b.z + vz; this.blob.scale.setScalar(Math.max(0.26, 0.5 - b.y * 0.05) * (s / 0.165) * 0.9);
-        this.tp.unshift({ x: this.ball.position.x, y: this.ball.position.y, z: this.ball.position.z, c: this.trailColor }); if (this.tp.length > this.trailN) this.tp.pop();
+        this.blob.position.x = b.x + vx; this.blob.position.z = b.z + vz; this.blob.scale.setScalar(Math.max(0.26, 0.5 - b.y * 0.05) * (s / BALL) * 0.9);
+        this.tp.unshift({ x: this.ball.position.x, y: this.ball.position.y, z: this.ball.position.z, c: this.trailColor, w: this.trailW }); if (this.tp.length > this.trailN) this.tp.pop();
       } else this.tp.length = 0;
-      const m = this.fx.m4, c = this.fx.c; for (let i = 0; i < this.trailN; i++) { const p = this.tp[i]; if (p && i) { const s = 0.15 * (1 - i / this.trailN) * (this.ball.scale.x / 0.165); m.makeScale(s, s, s).setPosition(p.x, p.y, p.z); this.trail.setColorAt(i, c.set(p.c === 'rainbow' ? `hsl(${(this.t * 500 + i * 22) % 360},95%,65%)` : p.c)); } else m.makeScale(0, 0, 0); this.trail.setMatrixAt(i, m); } this.trail.instanceMatrix.needsUpdate = true; this.trail.instanceColor.needsUpdate = true;
+      const m = this.fx.m4, c = this.fx.c; for (let i = 0; i < this.trailN; i++) { const p = this.tp[i]; if (p && i) { const s = 0.15 * (1 - i / this.trailN) * (this.ball.scale.x / BALL) * (p.w || 1); m.makeScale(s, s, s).setPosition(p.x, p.y, p.z); this.trail.setColorAt(i, c.set(p.c === 'rainbow' ? `hsl(${(this.t * 500 + i * 22) % 360},95%,65%)` : p.c)); } else m.makeScale(0, 0, 0); this.trail.setMatrixAt(i, m); } this.trail.instanceMatrix.needsUpdate = true; this.trail.instanceColor.needsUpdate = true;
     }
     bounceFx(x, z, big, color) { this.fx.add('ring', { x, y: 0.04, z, size: 0.25, grow: big ? 7 : 3.2, life: 0.32, max: 0.32, flat: true, vr: 0, color: color || '#ffffff' }); this.fx.burst('puff', x, 0.1, z, big ? 12 : 4, { size: big ? 0.4 : 0.2, speed: big ? 4 : 1.6, g: 1, life: 0.4 }); }
     camera(dt, px, foc) {
       const c = this.cam, P = this.camPos, L = this.camLook; let tp, tl, fov = 36, k = 1 - Math.pow(0.02, dt);
       if (this.mode === 'focus' && foc) { const a = foc.a || 0, d = (foc.d || 7.5) * Math.max(1, 0.62 / this.aspect); tp = V(foc.x + Math.sin(a) * d, foc.y + (foc.h === undefined ? 1.6 : foc.h), foc.z + Math.cos(a) * d); tl = V(foc.x, foc.y + (foc.ly || 0), foc.z); k = foc.snap ? 1 : 1 - Math.pow(0.0025, dt); foc.snap = false; }
-      else { const pitch = this.wide ? (this.aspect < 0.75 ? 0.8 : 0.66) : this.aspect < 0.75 ? 0.74 : 0.61, d = this.dist + (this.aspect < 0.75 ? 0.9 : 0); this.follow += (px * (this.wide ? 0.08 : this.followK || 0.3) - this.follow) * (1 - Math.pow(0.06, dt)); const oy = this.aspect < 0.75 ? 0.55 : 0.3; tp = V(this.follow, Math.sin(pitch) * d, Math.cos(pitch) * d + oy); tl = V(this.follow * 0.85, 0.2, oy); if (this.mode === 'snap') { k = 1; this.mode = 'play'; } }
+      else { const q = this.view; this.follow += (clamp(px, -3.6, 3.6) * 0.2 - this.follow) * (1 - Math.pow(0.03, dt)); tp = V(this.follow, Math.sin(q.pitch) * q.d, Math.cos(q.pitch) * q.d + q.oz); tl = V(this.follow * 0.9, 0, q.oz); if (this.mode === 'snap') { k = 1; this.mode = 'play'; } }
       P.lerp(tp, k); L.lerp(tl, k); this.punch *= Math.pow(0.004, dt); this.shake *= Math.pow(0.0025, dt);
       const s = M.calm ? 0 : this.shake; c.position.copy(P).add(tmpS.set(rand(-s, s), rand(-s, s), 0)); c.fov = fov - (M.calm ? 0 : this.punch); c.lookAt(L); c.updateProjectionMatrix(); c.updateMatrixWorld();
     }
-    setWide(v) { this.wide = !!v; this.resize(); }
+    setWide(v) { this.wide = !!v; }
     /* 画面の点(CSSピクセル)が床のどこか */
     floorAt(px, py) { const v = V((px / innerWidth) * 2 - 1, -(py / innerHeight) * 2 + 1, 0.5).unproject(this.cam).sub(this.cam.position), k = -this.cam.position.y / v.y; return k > 0 ? { x: this.cam.position.x + v.x * k, z: this.cam.position.z + v.z * k } : null; }
     render(dt, look) {

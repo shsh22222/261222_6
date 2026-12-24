@@ -1,5 +1,5 @@
 /* もふもふオープン: コーチ。1点ごとの理由・試合後の講評・段位・復習の時期。描画もDOMも使わない。
-   判断(何を選んだか)と、出来(タイミング)を分けて見る。数字はどれもゲーム内の目安。 */
+   判断(何を選んだか)と、出来(ため・飛びつき)を分けて見る。数字はどれもゲーム内の目安。 */
 (function (root) {
   'use strict';
   const SOFT = ['drop', 'dink', 'reset'], pct = (k, n) => (n ? Math.round((k / n) * 100) : 0);
@@ -11,12 +11,12 @@
     ['L-nvz', c => !c.win && c.e.reason === 'kitchen', 'つま先が線の内側でした。1回はずませれば、中でも打てます'],
     ['L-out', c => !c.win && c.M && c.M.out && c.M.vol && c.near, '見送ればアウトの球でした。胸より高い速い球は疑いましょう'],
     ['L-serve', c => !c.win && c.Z && c.Z.id === 'serve' && !c.Z.side, 'サーブはキッチンの線に触れてもアウトです。深めをねらいましょう'],
-    ['L-low', c => !c.win && c.M && c.near && c.M.input === 'drive' && c.M.light.color === 'red', '低い球を強く打つと、相手の打ちごろに届きます。タップで沈めましょう'],
+    ['L-low', c => !c.win && c.M && c.near && c.M.input === 'drive' && c.M.light.color === 'red', '低い球を強く打つと、相手の打ちごろに届きます。青の「落」で沈めましょう'],
     ['L-third', c => !c.win && c.M && c.M.n === 3 && c.hurt && c.M.id !== 'lob', '3球目が高く届きました。キッチンに落とせると、前へ出られます'],
     ['L-ret', c => !c.win && c.M && c.M.n === 2 && c.M.land && Math.abs(c.M.land.z) < 4.2, 'リターンが浅めでした。ゆっくり深く返すと、前に出る時間ができます'],
     ['L-lob', c => !c.win && c.M && c.M.id === 'lob' && c.F && c.F.id === 'smash', 'ロブが浅くて打たれました。もっと奥へ、高く上げましょう'],
-    ['L-miss', c => !c.win && c.M && c.M === c.Z && c.M.grade && c.M.grade.choice > 0, '選んだ球は合っています。打点がずれただけです。次は待って打ちましょう'],
-    ['L-float', c => !c.win && c.M && c.hurt && SOFT.includes(c.M.id), '選び方は正解です。打点がずれて浮きました。輪が重なる瞬間をねらいましょう'],
+    ['L-miss', c => !c.win && c.M && c.M === c.Z && c.M.grade && c.M.grade.choice > 0, '選んだ球は合っています。ためが足りませんでした。もっと早く構えましょう'],
+    ['L-float', c => !c.win && c.M && c.hurt && SOFT.includes(c.M.id), '選び方は正解です。ためが足りずに浮きました。先に着いて、早く構えましょう'],
     ['L-gap', c => !c.win && c.e.mid, '真ん中を抜かれました。球の斜め向かいの人が取る、と決めておきましょう'],
     ['L-run', c => !c.win && c.manual && c.f && c.f.v > 1.2, '走りながら受けました。相手が打つ瞬間は、一度止まりましょう'],
     ['L-pair', c => !c.win && c.manual && c.f && c.f.n > 3 && c.f.dz > 1.8, '味方と前後にずれました。前へ出るのも下がるのも、2人いっしょです'],
@@ -35,6 +35,29 @@
     c.hurt = c.near && M.arr > 1 && F && ['smash', 'speedup', 'counter', 'drive'].includes(F.id) && F.n === M.n + 1;
     const hit = REASONS.filter(r => { try { return r[1](c); } catch (x) { return false; } }), r = hit.find(q => q[0] !== lastId);
     return r ? { id: r[0], text: r[2] } : null;
+  }
+
+  /* ---- 1点ごとの理由(シングルス)。考え方は同じ ---- */
+  const SOLO = [
+    ['S-two', c => !c.win && c.e.reason === 'twobounce', 'サーブとリターンは、はずんでから打ちます。3球目まで待ちましょう'],
+    ['S-nvz', c => !c.win && c.e.reason === 'kitchen', 'つま先が線の内側でした。1回はずませれば、中でも打てます'],
+    ['S-out', c => !c.win && c.M && c.M.out && c.M.vol && c.near, '見送ればアウトの球でした。「×」のゾーンは、打たずに待ちましょう'],
+    ['S-low', c => !c.win && c.M && c.near && c.M.input === 'drive' && c.M.light.color === 'red', '低い球を強く打つと、相手の打ちごろに届きます。青の「落」で沈めましょう'],
+    ['S-lob', c => !c.win && c.M && c.M.id === 'lob' && c.F && c.F.id === 'smash', 'ロブが浅くて打たれました。早く構えると、奥まで届きます'],
+    ['S-dive', c => !c.win && c.M && c.near && c.M.why === 'stretched', '飛びついた球は浮きます。打ったらすぐ、足あとの所へ戻りましょう'],
+    ['S-weak', c => !c.win && c.M && c.near && c.M.c < 0.25, 'ためる前に打っています。先に着いて、早めにボタンを押しましょう'],
+    ['S-far', c => !c.win && c.e.reason === 'winner' && c.f && Math.hypot(c.f.x - c.f.gx, c.f.z - c.f.gz) > 1.8, '空いた所を抜かれました。打ったら、足あとの所へ戻るのが先です'],
+    ['S-run', c => !c.win && c.e.reason === 'winner' && c.f && c.f.v > 2.2, '走っている逆を打たれました。相手が打つ瞬間は、一度止まりましょう'],
+    ['S-back', c => !c.win && c.F && c.F.id === 'dink' && c.e.reason === 'winner', '前へ落とされました。相手が低い姿勢なら、半歩前で待ちましょう'],
+    ['V-leave', c => c.win && c.e.reason === 'out' && c.e.left, 'よく見送りました。打たないのも腕前です'],
+    ['V-smash', c => c.win && c.Z && c.Z.id === 'smash', '浮いた球に、前へ出て追いつきました。その一歩が決め手です'],
+    ['V-front', c => c.win && c.Z && !c.Z.side && SOFT.includes(c.Z.id) && c.e.reason === 'winner', '後ろの相手の前へ、ぽとり。いい打ち分けです'],
+    ['V-open', c => c.win && c.Z && !c.Z.side && c.e.reason === 'winner' && c.Z.land && c.Z.pos && Math.abs(c.Z.land.x - c.Z.pos[1][0]) > 1.6, '相手のいない方へ打てました。位置を見てから打つと決まります'],
+    ['V-force', c => c.win && c.prev && c.prev.c >= 0.85 && c.e.rally >= 5, '強い球で押して、次で決めました。攻めの形ができています']
+  ];
+  function solo(e, lastId, foot) {
+    const L = e.shots || [], mine = L.filter(r => !r.i && r.id !== 'serve'), M = mine[mine.length - 1], F = L.filter(r => r.side).pop(), Z = L[L.length - 1], c = { e, L, mine, M, F, Z, prev: mine[mine.length - 2], win: e.winner === 0, f: foot && foot[foot.length - 1] };
+    c.near = !!M && Z.n - M.n <= 1; const r = SOLO.filter(q => { try { return q[1](c); } catch (x) { return false; } }).find(q => q[0] !== lastId); return r ? { id: r[0], text: r[2] } : null;
   }
 
   /* ---- 試合後の講評。指標ごとの数え方は CALC、しきい値と文は METRICS ---- */
@@ -150,7 +173,7 @@
     if (m.gap < 5) r = Math.min(r, 3); if (m.gap < 12) r = Math.min(r, 4);   // 三段: 5日あけて正解 / 名人: 12日あけて正解
     return r;
   }
-  /* ヒントの減らし方。h = {lv:2 文字と色 / 1 色だけ / 0 白い輪だけ, run:連続正解, bad:連続誤答} */
+  /* ヒントの減らし方。h = {lv:2 ゾーンの色とボタンの光 / 1 ゾーンの色だけ / 0 しるしだけ, run:連続正解, bad:連続誤答} */
   const HINT_W = [1, 0.5, 0]; // 観測の重み。答えを見せた場面(lv2)は段位に数えない
   function fade(h, ok) {
     h = h || { lv: 2, run: 0, bad: 0 };
@@ -187,7 +210,7 @@
     if (r.n === 3 && r.light.id === 'third-drop') return ['third', r.grade.choice > 0];
     if (r.light.color === 'red') return ['soft', r.grade.choice > 0]; if (r.light.color === 'green') return ['attack', r.grade.choice > 0]; return null;
   }
-  const api = { REASONS, explain, METRICS, report, SKILLS, judge, RANKS, observe, rank, HINT_W, fade, GAP, today, review, pick };
+  const api = { REASONS, SOLO, explain, solo, METRICS, report, SKILLS, judge, RANKS, observe, rank, HINT_W, fade, GAP, today, review, pick };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else (root.MOFU = root.MOFU || {}).coach = api;
 })(typeof window !== 'undefined' ? window : globalThis);

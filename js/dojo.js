@@ -105,9 +105,9 @@
   const lvOf = id => (save.drill[id] || { lv: 1, m: 0 }).lv;
   function shot(id, o) {
     o = o || {}; const d = DR.SHOTS.find(q => q.id === id), lv = o.lv || lvOf(id); G.clearScene(); G.W.setStage('dojo'); S.play('menu');
-    const man = save.duo.move === 'self'; G.beginDuo({ kind: 'drill', foes: G.others(2, [save.char, save.duo.mate]), mate: save.duo.mate }, { drill: true, tempo: [0.88, 0.95, 1][lv - 1], lv: [null, '3.5', '3.5', '3.5'], manual: man, target: 99 });
+    const man = save.feet !== 'auto'; G.beginDuo({ kind: 'drill', foes: G.others(2, [save.char, save.duo.mate]), mate: save.duo.mate }, { drill: true, tempo: [0.88, 0.95, 1][lv - 1], lv: [null, '3.5', '3.5', '3.5'], target: 99 });
     [[1.3, 6.3], [1.2, 2.6], [-1.3, 6.3], [-1.2, 2.6]].forEach((q, i) => G.sim.place(G.sim.a[i], { x: q[0], z: q[1] })); G.sim.hintLv = id === 'signal' ? 3 - lv : lv === 1 ? 2 : lv === 2 ? 1 : save.hintLv ? 1 : 0; ses = { kind: 'shot', d, lv, i: 0, n: o.n || 8, res: [], man, next: o.next, side: Math.random() < 0.5 ? 1 : -1 };
-    UI.drill({ name: d.name, lv, how: d.up[lv - 1], n: ses.n, res: ses.res }); G.run((function* () { UI.kame(d.how + '。' + d.point); yield 1.9; ball(); })());
+    UI.drill({ name: d.name, lv, how: d.up[lv - 1], n: ses.n, res: ses.res }); G.run((function* () { UI.kame(d.how); yield 1.7; ball(); })());
   }
   function ball() { if (!ses || ses.kind !== 'shot') return; const c = ses.d.make(ses.lv, ses.side, rnd); ses.side *= -1; UI.clearFx(); G.sim.drill(c); const ev = G.sim.drain().filter(e => e.type === 'hit'); G.W.mode = 'play'; ses.wait = true; if (c.note && ses.lv === 1) UI.pop(c.note, innerWidth / 2, innerHeight * 0.36, { size: 20, r: 0, d: 1.6 }); G.hold(0.75, () => { if (G.sim) ev.forEach(G.feed); }); }
   function result(e) {
@@ -118,7 +118,7 @@
   }
   function fin() { // ショット・動き方の共通のしめ
     const s = ses, k = s.res.filter(Boolean).length, pass = k >= Math.ceil(s.n * 0.75), id = s.d.id, r = save.drill[id] || (save.drill[id] = { lv: 1, m: 0 }); let up = false; r.day = C.today();
-    if (pass && s.lv === r.lv) { up = true; if (r.lv < 3) r.lv++; else r.m = 3; r.m = Math.max(r.m, s.lv); } store(); if (Object.keys(save.drill).filter(q => save.drill[q].m >= 1).length >= 13) UI.award('dojo'); if (s.next) return s.next(k, s.n);
+    if (pass && s.lv === r.lv) { up = true; if (r.lv < 3) r.lv++; else r.m = 3; r.m = Math.max(r.m, s.lv); } store(); if (Object.keys(save.drill).filter(q => save.drill[q].m >= 1).length >= DR.SHOTS.length + DR.MOVES.length) UI.award('dojo'); if (s.next) return s.next(k, s.n);
     const go = s.kind === 'shot' ? shot : move; done({ title: pass ? (s.lv === 3 ? '免許皆伝!' : '合格!') : `${k} / ${s.n}`, ok: pass, line: pass ? (s.lv < 3 ? `レベル${s.lv + 1}「${(s.d.up || [])[s.lv] || '判断が速く、難しくなります'}」に進めます` : 'あとは試合で使うだけです') : `合格まで、あと${Math.ceil(s.n * 0.75) - k}球です。わたしも昔は時間がかかりました`, point: s.d.point, star: k * 2 + (up ? 10 : 0), again: [pass && s.lv < 3 ? '次のレベルへ' : 'もう一度', () => go(id)], tab: s.kind === 'shot' ? 'shot' : 'move' });
   }
 
@@ -138,7 +138,7 @@
   const you = () => ({ say: [['me', 'あなた', -1]] });
   const KIND = {
     stand() {
-      const s = ses, P = DR.standScene(s.k0 + s.i, Math.random() < 0.5 ? 1 : -1, rnd), c = setup({ mate: [P.mate.x, P.mate.z], foe: P.foes[0], foe2: P.foes[1], path: [P.ball], end: 0 }); c.show = true; [c.ball.x, c.ball.y, c.ball.z] = P.ball; UI.tip(`<b>${P.q}</b>立つ場所をタップ`);
+      const s = ses, P = DR.standScene(s.k0 + s.i, Math.random() < 0.5 ? 1 : -1, rnd), c = setup({ mate: [P.mate.x, P.mate.z], foe: P.foes[0], foe2: P.foes[1], path: [P.ball], end: 0 }); c.show = true; [c.ball.x, c.ball.y, c.ball.z] = P.ball; UI.tip(`<b>${P.q}</b>立つ場所にさわる`);
       s.tap = (px, py) => { const f = G.W.floorAt(px, py); if (!f || Math.abs(f.x) > 4.2 || f.z < 0.3 || f.z > 9) return; s.tap = null; UI.tip(''); const off = Math.hypot((f.x - P.spot.x) * 0.9, f.z - P.spot.z), g = off <= 0.6 ? 2 : off <= 1.05 ? 1 : 0;
         const me = G.put(s.who.me, { x: f.x, z: f.z, face: Math.PI, hand: -1 }, { paddle: save.paddle, big: 0.95 }); c.w.me = me; me.x0 = f.x; me.z0 = f.z; c.c.mv = { me: [[0, 1, f.x, f.z]] }; mark(GD.spot('#ffe14a'), P.spot.x, P.spot.z);
         const gp = GD.gap(), L = Math.min(P.mate.x, P.spot.x), Rr = Math.max(P.mate.x, P.spot.x); gp.put(L + 0.45, Rr - 0.45, Math.max(P.mate.z, P.spot.z) + 0.12, Math.max(P.mate.z, P.spot.z) - 0.12); gp.material.color.set('#35d0a0'); G.W.scene.add(gp); extra.push(gp);

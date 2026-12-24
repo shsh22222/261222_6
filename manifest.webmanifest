@@ -1,1 +1,1 @@
-{"name":"もふもふオープン","short_name":"もふもふ","start_url":"./","display":"standalone","orientation":"portrait","background_color":"#7fd4ff","theme_color":"#7fd4ff","lang":"ja","icons":[{"src":"icon.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}
+{"name":"もふもふオープン","short_name":"もふもふ","start_url":"./","display":"standalone","orientation":"any","background_color":"#7fd4ff","theme_color":"#7fd4ff","lang":"ja","icons":[{"src":"icon.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}

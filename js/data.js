@@ -2,11 +2,11 @@
 (function (root) {
   'use strict';
 
-  /* 能力: speed=足の速さ, pow=打球の速さ, win=タイミング判定の広さ, gauge=ゲージのたまりやすさ */
+  /* 能力: speed=足の速さ, pow=打球の速さ, win=ためのたまりやすさ, gauge=ゲージのたまりやすさ */
   const CHARS = {
     ham: { name: 'ハムまる', kind: 'ハムスター', color: '#f2a65a', me: { speed: 5.1, pow: 1, win: 1, gauge: 1 }, special: 'cannon', spName: 'ほっぺキャノン', spDesc: 'ほっぺに球をためて、ポンッと撃つ。とにかく速い', trait: 'なんでもできる、ほっぺの勇者', bars: [3, 3, 3] },
     usa: { name: 'ぴょんこ', kind: 'うさぎ', color: '#ff9ec4', me: { speed: 6.2, pow: 0.94, win: 0.97, gauge: 1 }, special: 'curve', spName: 'みみみみカーブ', spDesc: '耳をブンッと回して、球を大きく曲げる', trait: 'コートをぴょんぴょん。足がとても速い', bars: [5, 2, 3] },
-    pen: { name: 'ペンすけ', kind: 'ペンギン', color: '#4f7fd9', me: { speed: 4.7, pow: 1, win: 1.16, gauge: 1 }, special: 'ice', spName: 'つるつるアイス', spDesc: '落ちた場所から床が凍って、相手がすべる', trait: 'よちよちだけど、タイミングが合わせやすい', bars: [2, 3, 5] },
+    pen: { name: 'ペンすけ', kind: 'ペンギン', color: '#4f7fd9', me: { speed: 4.7, pow: 1, win: 1.16, gauge: 1 }, special: 'ice', spName: 'つるつるアイス', spDesc: '落ちた場所から床が凍って、相手がすべる', trait: 'よちよちだけど、力をためるのが早い', bars: [2, 3, 5] },
     kero: { name: 'ケロっち', kind: 'かえる', color: '#69c25a', me: { speed: 5.5, pow: 0.98, win: 1, gauge: 1.2 }, special: 'stop', spName: 'ベロンストップ', spDesc: '長い舌で球を空中にピタッと止める', trait: '気分屋。ひっさつゲージがたまりやすい', bars: [4, 3, 3] },
     neko: { name: 'にゃんごろ', kind: 'ねこ', color: '#8b8fa8', me: { speed: 5.6, pow: 1.02, win: 1.02, gauge: 1.05 }, special: 'decoy', spName: 'ねこだまし', spDesc: 'にせものの球が4つ混ざる。どれが本物?', trait: '本気を出すのは気が向いたときだけ', bars: [4, 3, 3] },
     pan: { name: 'ぱんぱん', kind: 'パンダ', color: '#5b5f73', me: { speed: 4.7, pow: 1.16, win: 1.06, gauge: 1 }, special: 'tornado', spName: 'ごろごろトルネード', spDesc: 'でんぐり返しの勢いで、うずを起こす', trait: 'のんびり屋のパワータイプ', bars: [2, 5, 4] },
@@ -23,23 +23,23 @@
       pair: '下がり気味。味方のときは「前へ!」と声をかけると上がる' },
     pen: { type: 'ディンク職人', axis: 'dink', D: 30, speed: 4.8,
       ai: { react: 0.2, err: 0.035, pop: 0.08, def: 0.5, rush: 1, dink: 0.95, aggro: 0.6, lob: 0.03, sp: 11, counter: 0.75, wild: 0 },
-      hint: 'ネット前のディンク職人。低い球はタップで返し、浮くまで待とう',
-      lose: '低い球の強打は、胸の高さに届いて反撃されます。タップで返そう',
+      hint: 'ネット前のディンク職人。低い球は青の「落」で返し、浮くまで待とう',
+      lose: '低い球の強打は、胸の高さに届いて反撃されます。青の「落」で返そう',
       pair: 'キッチンラインから動かない。真ん中をあけがち' },
     kero: { type: 'ロブ魔', axis: 'attack', D: 40, speed: 5,
       ai: { react: 0.2, err: 0.035, pop: 0.075, def: 0.5, rush: 0.95, dink: 0.6, lob: 0.6, aggro: 0.5, sp: 12.2, counter: 0.75, wild: 0 },
-      hint: 'ロブが大好き。甘いディンクほど上げてくる。ジャストで低く返そう',
+      hint: 'ロブが大好き。上がったら下がって追いつき、赤の「強」でたたこう',
       lose: 'ロブは高いうちにスマッシュ。甘いディンクを減らすと、上げられません',
       pair: '困るとすぐロブ。味方は下がる準備をする' },
     neko: { type: 'ネット前の早打ち', axis: 'guard', D: 55, speed: 5.3,
       ai: { react: 0.15, err: 0.025, pop: 0.06, def: 0.62, rush: 1, dink: 0.7, lob: 0.05, aggro: 0.95, sp: 13.4, counter: 0.9, wild: 0 },
       hint: '胸の高さへ返すと、ねこパンチが飛んでくる。足元へ沈めよう',
-      lose: '速い球に速い球で返すと、相手の思うつぼ。タップで沈めよう',
+      lose: '速い球に速い球で返すと、相手の思うつぼ。青の「落」で沈めよう',
       pair: '浮いた球には必ず手を出す。たまに寝ている' },
     pan: { type: 'とにかく強打', axis: 'attack', D: 65, speed: 5,
       ai: { react: 0.14, err: 0.025, pop: 0.06, def: 0.66, rush: 0.75, dink: 0.05, lob: 0.02, aggro: 1, sp: 15.8, counter: 0.9, wild: 0.28 },
-      hint: '何でも強打。長い球も多いので、青い輪が出たら打たずに見送ろう',
-      lose: '打たなくていい球がありました。青い輪は、手を出さずに見送ろう',
+      hint: '何でも強打。長い球も多いので、「×」のゾーンが出たら打たずに見送ろう',
+      lose: '打たなくていい球がありました。「×」のゾーンは、手を出さずに見送ろう',
       pair: '3球目も強打。味方は浮いた返球をねらう' },
     shiba: { type: 'ポーチ好き', axis: 'foot', D: 80, speed: 5.8,
       ai: { rush: 1, dink: 0.55, lob: 0.06, place: 0.8, counter: 0.7, wild: 0.05 },
@@ -84,7 +84,24 @@
       intro: 'ピヨ。<br><small>(通訳: よくぞここまで来た、小さき者よ)</small>', win: 'ピヨ…ピヨピヨ。<br><small>(通訳: 感動した。乗せてあげる)</small>', lose: 'ピヨ!<br><small>(通訳: また来てね)</small>' }
   ];
 
-  LADDER.forEach(m => { const s = STYLE[m.foe]; Object.assign(m.ai, s.ai); m.speed = s.speed; });
+  /* 性格(STYLE)に、上に行くほど強くなる値を重ねる。place=左右への散らし speed=足 def=飛びつき */
+  const RISE = { place: [0.45, 0.55, 0.6, 0.68, 0.74, 0.8, 0.86], speed: [4.9, 5.4, 5.7, 5.9, 5.8, 6.2, 6.2], def: [0.25, 0.55, 0.62, 0.68, 0.7, 0.72, 0.74], pop: [0.13, 0.06, 0.055, 0.045, 0.045, 0.036, 0.034], err: [0.09, 0.03, 0.028, 0.022, 0.024, 0.02, 0.018], tempo: [0.88, 0.94, 0.99, 1.03, 1.07, 1.1, 1.13] };
+  LADDER.forEach((m, i) => { const s = STYLE[m.foe]; Object.assign(m.ai, s.ai); for (const k of ['place', 'def', 'pop', 'err']) m.ai[k] = RISE[k][i]; m.speed = RISE.speed[i]; m.tempo = RISE.tempo[i]; });
+
+  /* 打ち分けの4つのボタン。c=色 k=一文字 n=名前 */
+  const KEYS = { drive: { c: '#e0264b', k: '強', n: 'ドライブ' }, dink: { c: '#1d74dd', k: '落', n: 'ドロップ' }, slice: { c: '#0f8a52', k: '深', n: 'スライス' }, lob: { c: '#ffc21a', k: '高', n: 'ロブ', ink: '#3a2430' } };
+
+  /* 試合の設定(画面とテストで同じものを使う) */
+  const LV = { '3.0': { tempo: 0.86, err: 1.25, prize: 45 }, '3.5': { tempo: 0.92, err: 1.3, prize: 65 }, '4.0': { tempo: 0.98, err: 1.3, prize: 90 }, '4.5': { tempo: 1.03, err: 1.35, prize: 130 } };
+  const NATURE = { ham: {}, usa: { rush: 0.35, atk: 0.85 }, pen: { atk: 0.75 }, kero: { lob: 0.22 }, neko: { atk: 1.25 }, pan: { drive: 0.45, atk: 1.3, wild: 0.12 }, shiba: { poach: 0.5, atk: 1.05 }, hiyo: { atk: 1.05, poach: 0.15 } }; // 性格を、ダブルスの頭脳の値に直したもの
+  const duoOpts = (lv, o) => Object.assign({ tempo: LV[lv].tempo, foeErr: LV[lv].err, lv: [null, lv, lv, lv] }, o);
+  /* lap=何周目か help=負けが続いたときの手かげん(0〜4) */
+  function soloOpts(i, lap, help, o) {
+    const m = LADDER[i], ai = Object.assign({}, m.ai);
+    if (lap) { ai.err *= 0.7; ai.pop *= 0.75; ai.def = Math.min(0.88, ai.def + 0.12); ai.react *= 0.75; ai.place = Math.min(1, ai.place + 0.15); ai.sp *= 1.06; }
+    if (help) { ai.err += help * 0.02; ai.pop += help * 0.03; ai.def *= 1 - help * 0.09; ai.place *= 1 - help * 0.08; }
+    return Object.assign({ mode: 'match', target: m.target, tempo: m.tempo * (lap ? 1.05 : 1) * (1 - help * 0.025), solo: { ai, speed: m.speed } }, o);
+  }
 
   /* ステージの色。court=コート, kitchen=キッチン, out=コートの外, ground=遠くの地面, sky=[上,下] */
   const STAGES = {
@@ -100,7 +117,7 @@
 
   const PADDLES = [
     { id: 'std', name: 'ふつうのパドル', desc: 'くせのない優等生', price: 0, color: '#ff5d73', mod: {}, snd: 'pop' },
-    { id: 'paw', name: 'にくきゅうパドル', desc: '当たると「ぷにっ」と鳴る。タイミングを合わせやすい', price: 120, color: '#ffb7c9', mod: { win: 1.1 }, snd: 'puni' },
+    { id: 'paw', name: 'にくきゅうパドル', desc: '当たると「ぷにっ」と鳴る。力が早くたまる', price: 120, color: '#ffb7c9', mod: { win: 1.1 }, snd: 'puni' },
     { id: 'flower', name: 'おはなパドル', desc: '打つと花びらが舞う。ゲージがたまりやすい', price: 180, color: '#ffffff', mod: { gauge: 1.25 }, snd: 'bell' },
     { id: 'fan', name: 'うちわ', desc: '軽くて、足まで速くなる', price: 220, color: '#5ec8f2', mod: { speed: 1.12 }, snd: 'fan' },
     { id: 'pan', name: 'フライパン', desc: '「カーン!」重いけれど威力は抜群', price: 300, color: '#4a4d5c', mod: { pow: 1.16, speed: 0.95 }, snd: 'pan' },
@@ -110,13 +127,13 @@
 
   const AWARDS = [
     { id: 'first', name: 'はじめの一勝', desc: '試合に1回勝つ', star: 30 },
-    { id: 'face', name: 'ごめんねっ', desc: '相手のほっぺに当てて得点する', star: 30 },
-    { id: 'face10', name: 'ほんとにごめんね', desc: 'ほっぺヒット 通算10回', star: 100 },
+    { id: 'dive', name: 'おなかスライディング', desc: '飛びついて返したラリーで得点する', star: 30 },
+    { id: 'smash50', name: 'ドッカーン', desc: 'スマッシュを通算50本打つ', star: 100 },
     { id: 'kitchen', name: 'ボレーは線の外で', desc: 'キッチンでボレーして反則になる', star: 10 },
     { id: 'r12', name: 'アツアツラリー', desc: 'ラリーを12回つなぐ', star: 40 },
     { id: 'r25', name: 'もうペア組みなよ', desc: 'ラリーを25回つなぐ', star: 120 },
-    { id: 'c5', name: 'ノリノリ', desc: 'ジャストを5回連続で決める', star: 50 },
-    { id: 'c12', name: 'メトロノーム', desc: 'ジャストを12回連続で決める', star: 150 },
+    { id: 'c5', name: 'ノリノリ', desc: 'フルパワーを5回連続で決める', star: 50 },
+    { id: 'c12', name: 'メトロノーム', desc: 'フルパワーを12回連続で決める', star: 150 },
     { id: 'zero', name: 'おとなげない', desc: '1点も取られずに勝つ', star: 100 },
     { id: 'come', name: 'ねばりのほっぺ', desc: '相手のマッチポイントから逆転勝ち', star: 120 },
     { id: 'sp', name: 'ひっさつ!', desc: 'ひっさつショットで得点する', star: 30 },
@@ -126,7 +143,7 @@
     { id: 'leave10', name: '手を出さない勇気', desc: 'アウトの球を通算10回見送る', star: 80 },
     { id: 'clean10', name: '線の番人', desc: 'ダブルス10試合、続けてキッチン違反なし', star: 100 },
     { id: 'ref', name: 'カメ審判の後継ぎ', desc: 'ルール判定の30問をすべて身につける', star: 300 },
-    { id: 'dojo', name: '道場の名札', desc: '練習13種すべてでレベル1に合格', star: 150 },
+    { id: 'dojo', name: '道場の名札', desc: '練習15種すべてでレベル1に合格', star: 150 },
     { id: 'king', name: 'もふもふチャンピオン', desc: 'ひよこ大王に勝つ', star: 300 },
     { id: 'all', name: 'みんなともだち', desc: '2周目のひよこ大王にも勝つ', star: 500 }
   ];
@@ -135,10 +152,10 @@
   const TALK = {
     start: ['実況はインコのピーちゃんです! ピーちゃん、かしこい!', 'もふもふオープン、開幕! 会場のもふもふ度は120%!', '選手入場! どっちもかわいい! 判定できません!'],
     serve: ['いざ、サーブ!', 'しっぽに力が入ります!', 'ひよこたちが息をのんだ! ピ…!'],
-    perfect: ['いい音ーっ! ポコンいただきました!', 'ジャスト! 毛並みまでツヤツヤだ!', '吸いつくようなパドルさばき!'],
+    perfect: ['いい音ーっ! ポコンいただきました!', 'フルパワー! 毛並みまでツヤツヤだ!', '吸いつくようなパドルさばき!'],
     smash: ['決まったーっ! スマーッシュ!', 'ドッカーン! ひよこが3羽ころがった!', 'これは取れない! かわいい顔してえげつない!'],
-    face: ['ほっぺに命中! 当たった側の失点です!', 'もふっ! いい音がしました! ほっぺから!', '点はもらって、まずは「ごめん」です!'],
-    faceMe: ['あーっと、顔で行った! 気持ちは伝わった!', 'ほっぺで返した! でも失点です!'],
+    dive: ['飛びついたーっ! おなかで滑った!', '取った! 毛が3本抜けた!', 'あきらめない! しっぽまで伸ばした!'],
+    knock: ['押された! すごい重さです!', '相手がずるずる下がった! チャンス!'],
     kitchenMe: ['キッチン違反! 入るのは自由、ボレーは線の外で!', 'キッチンでボレーは反則です。カメ審判、見てました!'],
     kitchen: ['相手がキッチン違反! 勢いあまりました!'],
     net: ['ネット! おしい! しっぽ1本ぶん!', 'ネットにもふっと吸いこまれた!'],
@@ -149,7 +166,6 @@
     r12d: ['12回目! もう誰も止まらない!', '4匹とも、しっぽまで集中しています!', 'アツアツラリー! 会場が息をのんだ!'],
     r12: ['アツアツラリー! 取った方のゲージが満タンになります!', '12回目! もう誰も止まらない!'],
     r20: ['まだ続く! ピーちゃん、のどカラカラ!', 'もうおともだちでは!?'],
-    whiff: ['空振り! いい風が来ました!', 'ブンッ! すずしい!'],
     special: ['出たーっ! ひっさつショット!'],
     lob: ['高ーい! 雲にさわった!', 'ふわ〜っと上げた! 太陽がまぶしい!'],
     dink: ['ディンク! いちばん取りにくい所に置いた!', 'そ〜っとキッチンへ! ドロボウの足どり!'],
@@ -158,7 +174,7 @@
     bowl: ['すっぽり! ど真ん中!']
   };
 
-  const api = { STYLE, CHARS, LADDER, STAGES, PADDLES, AWARDS, TALK };
+  const api = { KEYS, LV, NATURE, duoOpts, soloOpts, STYLE, CHARS, LADDER, STAGES, PADDLES, AWARDS, TALK };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else (root.MOFU = root.MOFU || {}).data = api;
 })(typeof window !== 'undefined' ? window : globalThis);

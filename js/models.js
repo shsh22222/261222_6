@@ -297,7 +297,7 @@
     play(pose, t) { this.pose = pose; this.poseT = 0; this.poseD = t || 1e9; }
     squash(v) { this.sqv += v; }
     /* 打った瞬間。w=球のワールド座標 */
-    hit(w, high) { this.root.updateMatrixWorld(); this.contact = this.root.worldToLocal(w.clone()); this.swingT = 0; this.high = high; this.squash(high ? 5 : 3); this.cheek = 0; }
+    hit(w, high, pow) { this.pow = !!pow; this.root.updateMatrixWorld(); this.contact = this.root.worldToLocal(w.clone()); this.swingT = 0; this.high = high; this.squash(high ? 5 : 3); this.cheek = 0; }
 
     /* s: {x,z,vx,vz,face(向き),hand,soon(打つまでの秒),high,dive,slow} */
     update(s, dt) {
@@ -315,12 +315,12 @@
       // はずむ体
       this.sqv += (-this.sq * 260 - this.sqv * 15) * dt; this.sq += this.sqv * dt; this.sq = Math.max(-0.35, Math.min(0.35, this.sq));
       const hop = Math.abs(Math.sin(this.phase)), bob = run * hop * 0.13, idle = (1 - run) * Math.sin(this.t * 4.2) * 0.02;
-      let yaw = 0, lean = Math.max(-0.35, Math.min(0.35, lz * 0.05)), tilt = Math.max(-0.35, Math.min(0.35, -lx * 0.06)), up = bob, sy = 1 + idle - this.sq + run * (hop - 0.5) * 0.08, roll = 0;
+      let yaw = 0, lean = Math.max(-0.4, Math.min(0.4, lz * 0.075)), tilt = Math.max(-0.38, Math.min(0.38, -lx * 0.085)), up = bob, sy = 1 + idle - this.sq + run * (hop - 0.5) * 0.08, roll = 0;
       const target = tmp.set(H * 0.62, 0.5 + bob, 0.36), swinging = this.swingT >= 0;
       if (swinging) {
         this.swingT += dt; const q = this.swingT / 0.34;
         if (q < 0.12) { target.copy(this.contact); yaw = 0; }
-        else { target.set(-H * 0.45, this.high ? 0.35 : 1.15, 0.72); yaw = -H * 0.75 * Math.min(1, (q - 0.12) * 3); }
+        else { target.set(-H * 0.45, this.high ? 0.35 : 1.15, 0.72); yaw = -H * (this.pow ? 1.5 : 0.75) * Math.min(1, (q - 0.12) * 3); }
         if (this.high && q < 0.5) up += 0.25 * (1 - q * 2);
         if (q >= 1) this.swingT = -1;
       } else if (s.soon < 0.5 && s.soon > -0.3) {
@@ -330,7 +330,8 @@
       }
       let left = tmp2.set(-H * 0.58, 0.44 + bob, 0.3);
       if (s.high && s.soon < 0.5 && s.soon > 0) left.set(-H * 0.4, 1.35, 0.4);
-      if (s.dive > 0) { roll = -H * Math.min(1, s.dive * 5) * 1.05; up += 0.1; }
+      if (s.ch > 0) { const c = s.ch; sy *= 1 - 0.13 * c + (c >= 1 ? Math.sin(this.t * 55) * 0.014 : 0); target.set(H * (0.8 + 0.12 * c), s.high ? 1.3 : 0.62 + 0.12 * c, 0.05 - 0.45 * c); yaw = H * (0.35 + 0.45 * c); this.cheek = c * 0.6; } // 構え: 体をひねって、力をためる
+      if (s.dive > 0) { roll = -H * Math.min(1, s.dive * 5) * 1.35; up += 0.12; sy *= 1.08; target.set(H * 1.05, 0.75, 0.2); }
       if (s.slow > 0) { tilt += Math.sin(this.t * 22) * 0.14; }
       const P = this.pose, t = this.poseT;
       if (P === 'joy') { const j = Math.abs(Math.sin(t * 7)); up += j * 0.45; sy += (j - 0.5) * 0.14; target.set(H * 0.5, 1.3 + j * 0.2, 0.25); left.set(-H * 0.5, 1.3 + j * 0.2, 0.25); yaw = Math.sin(t * 3.5) * 0.35; }
