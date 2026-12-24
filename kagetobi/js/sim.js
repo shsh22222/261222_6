@@ -46,7 +46,7 @@
       case 'bridge': return { len: 0, on: 0 };
       case 'star': case 'gate': case 'cp': case 'kite': return { got: 0 };
     }
-    return null;
+    return Y.gym ? Y.gym.initX(q) : null;
   }
 
   class Sim {
@@ -54,7 +54,7 @@
       this.c = course; this.parts = course.parts; this.t = 0; this.limit = course.limit; this.ev = [];
       this.d = this.parts.map(initDyn); this.over = null; this.outT = 0; this.stars = 0; this.sec = -1; this.cp = null; this.pr = this.pj = false; this.lo = 0; this.pen = 0; this.shots = [];
       const s = from || course.start;
-      this.p = { x: s.x, y: s.y, vx: 0, vy: 0, mode: 'air', on: -1, grip: 100, buf: 0, coy: 0, varj: 0, stun: 0, inv: 0, no: -1, noT: 0, a: 0, av: 0, ph: 0, i: 0, mt: 0, fx: 0, fy: 0, side: 0, ty: 0, gy: s.y, pf: 0, dist: 0, z: 0, ki: from ? from.ki || 0 : course.ki || 0, sx: s.x, sy: s.y, thr: 0, flow: 0, flowT: 0, hold: 0, landT: 9, held: 0, seen: 0, still: 0, dash: 0, used: from && from.used ? 1 : 0, ukeT: -1, off: 0 };
+      this.p = { x: s.x, y: s.y, vx: 0, vy: 0, mode: 'air', on: -1, grip: 100, buf: 0, coy: 0, varj: 0, stun: 0, inv: 0, no: -1, noT: 0, a: 0, av: 0, ph: 0, i: 0, mt: 0, fx: 0, fy: 0, side: 0, ty: 0, gy: s.y, pf: 0, dist: 0, z: 0, ki: from ? from.ki || 0 : course.ki || 0, sx: s.x, sy: s.y, thr: 0, flow: 0, flowT: 0, hold: 0, landT: 9, held: 0, seen: 0, still: 0, dash: 0, zt: 0, cap: 100, capOn: 0, duck: 0, early: -1, used: course.stg !== undefined || (from && from.used) ? 1 : 0, ukeT: -1, off: 0 };
       if (from) { this.cp = { x: from.x, y: from.y, t: from.t || 0, limit: from.limit }; this.t = from.t || 0; this.limit = from.limit || course.limit; this.parts.forEach((q, i) => { if ((q.t === 'star' || q.t === 'cp' || q.t === 'gate') && q.x <= s.x + 0.5) this.d[i].got = 1; }); }
       const n = this.findTop(s.x, s.y + 0.3, s.y - 1); if (n >= 0) { this.p.mode = 'ground'; this.p.on = n; this.p.y = this.p.gy = this.top(n, s.x); } // 足場の上に立って始める
     }
@@ -96,11 +96,11 @@
       this.world(); p.thr -= DT; if (this.shots.length) this.fly2();
       const x0 = p.x;
       if (p.mode === 'wall') this.wallrun(run, je); else this[p.mode](run, jump, re, je);
-      p.z += ((p.mode === 'wall' ? -1.02 : 0) - p.z) * Math.min(1, DT * 16);
+      p.z += ((p.mode === 'wall' ? -1.02 : p.zt) - p.z) * Math.min(1, DT * 16); if (p.duck > 0) p.duck -= DT;
       if (this.over) return;
       this.hazards(run); this.pick(x0);
-      if (p.mode === 'ground') p.grip = Math.min(100, p.grip + (p.grip < 60 ? 42 : 18) * DT);
-      if (p.grip <= 0 && (p.mode === 'swing' || p.mode === 'chime' || p.mode === 'bamboo' || p.mode === 'kite')) {
+      if (p.mode === 'ground') { let cap = 100; if (this.c.rest) { if (p.on !== p.capOn) { p.capOn = p.on; p.cap = Math.min(100, p.grip + this.c.rest); } cap = p.cap; } p.grip = Math.max(p.grip, Math.min(cap, p.grip + (p.grip < 60 ? 42 : 18) * DT)); }
+      if (p.grip <= 0 && Y.gym.SLIP[p.mode] && !this.parts[p.on].up) {
         p.grip = 0; this.emit('slip', p.mode); if (p.mode === 'swing') this.d[p.on].held = 0; this.fly(p.vx * 0.3, 0, p.on, 3); p.grip = 1;
       }
       const secs = this.c.secs; while (this.sec + 1 < secs.length && p.x >= secs[this.sec + 1].x) { this.sec++; this.emit('sec', secs[this.sec].key); }
@@ -119,7 +119,7 @@
     end(why) { this.over = why; this.outT = 0; this.emit(why === 'clear' ? 'clear' : 'out', why); }
     after() { // 決着のあとも体だけは動かす
       const p = this.p; this.outT += DT;
-      if (this.over === 'clear') { p.vx *= 0.97; p.x += p.vx * DT; p.vy -= K.G * DT; p.y += p.vy * DT; const g = this.c.goal; if (p.y < g.y) { p.y = g.y; p.vy = 0; p.mode = 'ground'; } } else if (this.over === 'time') { if (p.mode !== 'ground') { p.mode = 'air'; p.vy -= K.G * DT; p.y = Math.max(-3, p.y + p.vy * DT); const s = this.findTop(p.x, p.y + 0.4, p.y); if (s >= 0) { p.y = this.top(s, p.x); p.mode = 'ground'; p.vy = 0; p.vx = 0; } } } else { p.vy = Math.max(p.vy - 10 * DT, -5); p.y = Math.max(p.y + p.vy * DT * 0.5, this.over === 'net' ? -99 : -3); p.vx *= 0.96; p.x += p.vx * DT; }
+      if (this.over === 'clear') { p.vx *= 0.97; p.x += p.vx * DT; p.vy -= K.G * DT; p.y += p.vy * DT; const g = this.c.goal; if (p.y < g.y) { p.y = Math.min(g.y, Math.max(p.y, p.y + 7 * DT)); p.vy = 0; if (p.y >= g.y - 0.01) p.mode = 'ground'; } } else if (this.over === 'time' && Y.gym.HOLD[p.mode]) this.sag(); else if (this.over === 'time') { if (p.mode !== 'ground') { p.mode = 'air'; p.vy -= K.G * DT; p.y = Math.max(-3, p.y + p.vy * DT); const s = this.findTop(p.x, p.y + 0.4, p.y); if (s >= 0) { p.y = this.top(s, p.x); p.mode = 'ground'; p.vy = 0; p.vx = 0; } } } else { p.vy = Math.max(p.vy - 10 * DT, -5); p.y = Math.max(p.y + p.vy * DT * 0.5, this.over === 'net' ? -99 : -3); p.vx *= 0.96; p.x += p.vx * DT; }
     }
 
     world() {
@@ -131,7 +131,7 @@
         else if (q.t === 'yoyo') { const rest = q.y + Math.sin(this.t * 1.7 + q.x) * 0.12; s.v += (-(s.y - rest) * 34 - s.v * 1.5) * DT; s.y += s.v * DT; }
         else if (q.t === 'bridge') { if (s.on) s.len = Math.min(1, s.len + DT * 26 / (q.x1 - q.x0)); } else if (q.t === 'drum') s.hit = Math.max(0, s.hit - DT);
         else if (q.t === 'swing' && !s.held) { const target = (q.a0 || 0.12) * Math.sin(this.t * Math.sqrt(K.G / q.L) * 0.8 + q.x); s.w += ((target - s.a) * 14 - s.w * 3) * DT; s.a += s.w * DT; }
-        else if (q.t === 'daruma' && s.go && !s.end && !(p.mode === 'ride' && p.on === i)) { s.v *= 1 - 0.6 * DT; s.x = Math.min(q.x1, s.x + s.v * DT); }
+        else if (q.t === 'lift') this.worldX(q, s); else if (q.t === 'daruma' && s.go && !s.end && !(p.mode === 'ride' && p.on === i)) { s.v *= 1 - 0.6 * DT; s.x = Math.min(q.x1, s.x + s.v * DT); }
       }
     }
 
@@ -141,7 +141,7 @@
       if (q.t === 'koi') return this.toSlide(p.on);
       if (q.t === 'poi' && s.c === 0) s.c = DT;
       const top0 = p.flow > 2 ? K.FLOW : K.RUN; p.vx = run ? Math.min(Math.max(p.vx, 0) + K.ACC * DT, Math.max(top0, p.vx - (p.dash > 0 ? 0 : 10) * DT)) : (p.vx > 0 ? Math.max(0, p.vx - K.BRK * DT) : Math.min(0, p.vx + K.BRK * DT));
-      let nx = p.x + p.vx * DT; nx = this.shut(nx); nx = this.wall(nx); if (p.mode !== 'ground') return;
+      let nx = p.x + (p.vx - (q.belt || 0)) * DT; nx = this.shut(nx); if (p.mode !== 'ground') return; nx = this.wall(nx); if (p.mode !== 'ground') return;
       p.dist += Math.abs(nx - p.x); p.x = nx;
       let top = this.top(p.on, p.x);
       if (top === null) { const n = this.findTop(p.x, p.y + 0.15, p.y - 0.12); if (n >= 0) { p.on = n; top = this.top(n, p.x); this.touch(n, 0); if (p.mode !== 'ground') return; } }
@@ -207,7 +207,7 @@
       else if (q.t === 'koi') this.toSlide(n);
       else if (q.t === 'mortar') { if (!s.used) { p.mode = 'mortar'; p.on = n; p.ph = 0; p.i = 0; p.vx = 0; p.buf = 0; p.side = 0; this.emit('fuse'); } }
     }
-    fly(vx, vy, no, t) { const p = this.p; p.mode = 'air'; p.vx = vx; p.vy = vy; p.varj = 0; p.no = no === undefined ? -1 : no; p.noT = t || 0.5; p.coy = 0; p.late = 0; p.buf = 0; }
+    fly(vx, vy, no, t) { const p = this.p; p.mode = 'air'; p.vx = vx; p.vy = vy; p.varj = 0; p.no = no === undefined ? -1 : no; p.noT = t || 0.5; p.coy = 0; p.late = 0; p.buf = 0; p.zt = 0; }
     /* 段差: 手をかけてよじのぼる */
     ledge() {
       const p = this.p;
@@ -231,7 +231,7 @@
     /* どんでん扉: 閉じている間は通れない */
     shut(nx) {
       const p = this.p;
-      for (let i = this.lo; i < this.parts.length; i++) { const q = this.parts[i]; if ((q.x0 !== undefined ? q.x0 : q.x) > nx + 3) break; if (q.t === 'lion' && p.x <= q.x - 0.85 && nx > q.x - 0.85 && lionShut(q, this.t) && p.y < q.y + 5) { p.vx = 0; return q.x - 0.85; } if (q.t === 'bridge' && !this.d[i].on && p.x <= q.x0 - 0.35 && nx > q.x0 - 0.35 && p.y > q.y - 1) { p.vx = 0; return q.x0 - 0.35; } }
+      for (let i = this.lo; i < this.parts.length; i++) { const q = this.parts[i]; if ((q.x0 !== undefined ? q.x0 : q.x) > nx + 3) break; if (q.t === 'lion' && p.x <= q.x - 0.85 && nx > q.x - 0.85 && lionShut(q, this.t) && p.y < q.y + 5) { p.vx = 0; return q.x - 0.85; } if (q.t === 'lift' && !this.d[i].open && p.mode === 'air' && p.x <= q.x - 0.5 && nx > q.x - 0.62 && p.y < q.y + 4) { p.vx = 0; return q.x - 0.62; } if (q.t === 'lift' && !this.d[i].open && p.mode === 'ground' && p.x <= q.x - 0.5 && nx > q.x - 0.62) { p.vx = 0; this.take(i); return p.x; } if (q.t === 'sori' && p.mode === 'ground' && p.x <= q.x0 && nx > q.x0 && Math.abs(p.y - q.y) < 0.3) { p.x = nx; this.toSori(i); return nx; } if (q.t === 'bridge' && !this.d[i].on && p.x <= q.x0 - 0.35 && nx > q.x0 - 0.35 && p.y > q.y - 1) { p.vx = 0; return q.x0 - 0.35; } }
       return nx;
     }
     fan() {
@@ -241,7 +241,7 @@
 
     /* ---- つかむ ---- */
     grab() {
-      const p = this.p, hy = p.y + K.REACH; if (p.stun > 0) return;
+      const p = this.p, hy = p.y + K.REACH; if (p.stun > 0 || this.grabX()) return;
       for (let i = this.lo; i < this.parts.length; i++) {
         const q = this.parts[i], qx = q.x0 !== undefined ? q.x0 : q.x; if (qx > p.x + 6) break; if (i === p.no) continue;
         if (q.t === 'swing') {
@@ -362,7 +362,7 @@
         if (q.t === 'star') { if (!s.got) { const dx = q.x - p.x, dy = q.y - cy; if (dx * dx + dy * dy < 1.25) { s.got = 1; this.stars++; this.emit('star', i); } } }
         else if (q.t === 'cp') { if (!s.got && p.x >= q.x && p.mode === 'ground') { s.got = 1; this.cp = { x: q.x, y: q.y, t: this.t + this.pen, limit: this.limit, ki: p.ki, used: p.used }; this.emit('cp'); } }
         else if (q.t === 'gate') { if (!s.got && p.x >= q.x) { s.got = 1; this.limit = Math.min(this.t + q.cap, this.limit + q.add); this.emit('gate', q.add); } }
-        else if (q.t === 'goal') { if (p.x >= q.x - 0.7 && p.y > q.y - 1) return this.end('clear'); }
+        else if (q.t === 'goal') { if (q.btn) { if (p.mode === 'ground' && p.x >= q.x - 0.95 && Math.abs(p.y - q.y) < 1) return this.toBtn(); } else if (p.x >= q.x - 0.7 && p.y > q.y - 1) return this.end('clear'); }
       }
     }
   }

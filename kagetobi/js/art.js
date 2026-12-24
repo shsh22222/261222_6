@@ -79,7 +79,7 @@
   /* 回る羽根つきの小型機(足場・的・翼を吊る) */
   function rotor(p, x, y, z, r) { const d = down(M(flat(1), haze('#eef4ff', 0.42), x, y, z, p)); d.scale.setScalar(r); bx([[x, y - 0.08, z, 0.12, 0.16, 0.12]], mat(C.ink), p); const b = Gp(p); b.position.set(x, y + 0.02, z); bx([[0, 0, 0, r * 1.9, 0.03, 0.09]], mat(C.steel2), b); return b; }
   const TALL = { okujo: 1, keikoku: 1 };
-  const BASE = { unga: C.steel, okujo: C.steel, kojo: '#7d8a9e', keikoku: '#b9a98a', dome: C.steel };
+  const NIGHT = { kojo: 1, dome: 1, hon2: 1, hon3: 1, hon4: 1 }, BASE = { hon1: C.steel, hon2: C.steel, hon3: '#7d8ac0', hon4: '#6a78b8', unga: C.steel, okujo: C.steel, kojo: '#7d8a9e', keikoku: '#b9a98a', dome: C.steel };
 
   function plat(q, th) {
     const g = Gp(), w = q.x1 - q.x0, D = 3; g.position.set((q.x0 + q.x1) / 2, q.y, 0);
@@ -90,7 +90,7 @@
     else { const deep = th === 'keikoku' ? 12 : Math.min(q.y + 1, 11), n = Math.max(2, Math.round(w / 4) + 1), L = [], X = []; for (let i = 0; i < n; i++) for (const z of [-1.2, 1.2]) L.push([-w / 2 + 0.35 + (w - 0.7) * i / (n - 1), -0.2 - deep / 2, z, 0.2, deep, 0.2]); const sp = (w - 0.7) / (n - 1); for (let i = 0; i < n - 1; i++) for (let y = 1.4; y < deep - 1; y += 3) X.push([-w / 2 + 0.35 + sp * (i + 0.5), -y - 1, 1.2, Math.hypot(sp, 2), 0.09, 0.09, 0, 0, Math.atan2(2, sp) * (i % 2 ? 1 : -1)]); cy(L, mat(BASE[th]), g); if (X.length) bx(X, mat(BASE[th]), g); }
     /* 奥側: 帯看板と、紙の行灯 */
     const bt = TX.board(), bw = Math.min(w - 1, 24); if (w > 4) { const bm = geo('bd' + bw.toFixed(1), () => { const p = new T3.PlaneGeometry(bw, 0.62), u = p.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, u.getX(i) * bw / 10); return p; }); M(bm, tlit(bt), 0, 0.42, -1.72, g); bx([[0, 0.42, -1.78, bw + 0.12, 0.74, 0.08]], mat(C.steel2), g); }
-    const P = [], B = []; for (const s of [-1, 1]) { const x = s * (w / 2 - 0.28); P.push([x, 1.1, -1.62, 0.1, 2.2, 0.1], [x, 2.92, -1.62, 0.5, 0.1, 0.5], [x, 2.2, -1.62, 0.5, 0.1, 0.5]); B.push([x, 2.56, -1.62, 0.4, 0.62, 0.4]); } bx(P, mat(C.ink), g); bx(B, lit(th === 'kojo' || th === 'dome' ? '#fff0c0' : '#fffaf0'), g); if (th === 'kojo' || th === 'dome') for (const b of B) glow('#ffe2a0', 2.6, 0.35, b[0], b[1], b[2], g);
+    const P = [], B = []; for (const s of [-1, 1]) { const x = s * (w / 2 - 0.28); P.push([x, 1.1, -1.62, 0.1, 2.2, 0.1], [x, 2.92, -1.62, 0.5, 0.1, 0.5], [x, 2.2, -1.62, 0.5, 0.1, 0.5]); B.push([x, 2.56, -1.62, 0.4, 0.62, 0.4]); } bx(P, mat(C.ink), g); bx(B, lit(NIGHT[th] ? '#fff0c0' : '#fffaf0'), g); if (NIGHT[th]) for (const b of B) glow('#ffe2a0', 2.6, 0.35, b[0], b[1], b[2], g);
     if (w > 6.5 && !q.goal) { const f = M(quad(0.95, 2.85), tmat(TX.flag(['影跳', '無音', '疾走', '見切'][q.k % 4], q.k % 2 ? C.paper : C.ai, q.k % 2 ? C.ai : C.paper), { side: 2 }), w / 2 - 1.5, 2.35, -1.9, g); cy([[w / 2 - 1.98, 2, -1.9, 0.08, 4.2, 0.08]], mat(C.steel), g); g.userData.up = t => { f.rotation.y = Math.sin(t * 2.2 + q.x0) * 0.28; }; }
     return g;
   }

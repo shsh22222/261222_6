@@ -27,6 +27,8 @@
     <div class="zone r"><div class="key"><b id="kR">跳ぶ</b><i></i></div></div>
   </div>
   <div id="top"><div id="clock"><b id="tm">60.0</b><span id="pen"></span></div><div id="score" hidden><b id="dist">0</b><span>m</span></div></div>
+  <div id="stg"></div>
+  <div id="hgt"></div>
   <div id="pos"><b id="posN">1</b><span>位/<u id="posM">4</u></span></div>
   <div id="ki" aria-hidden="true"><b>気</b><i><u id="kiB"></u></i></div>
   <button id="pauseB" class="round" aria-label="一時停止"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
@@ -34,7 +36,7 @@
   <div id="talk" role="status"><small id="who"></small><p id="say"></p></div>
   <div id="hint"><b></b><span></span></div>
   <div id="coach" hidden>押しつづけて走る</div>
-  <div id="gauge" aria-hidden="true"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="24"/><circle id="gArc" cx="30" cy="30" r="24"/></svg><b>握</b></div>
+  <div id="gauge" aria-hidden="true"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="24"/><circle id="gCap" cx="30" cy="30" r="24"/><circle id="gArc" cx="30" cy="30" r="24"/></svg><b>握</b></div>
   <div id="lean" aria-hidden="true"><i></i></div>
 </div>
 <div id="fx" aria-hidden="true"></div>
@@ -45,10 +47,12 @@
 
 <script src="vendor/three.min.js"></script>
 <script src="js/sim.js"></script>
+<script src="js/gym.js"></script>
 <script src="js/course.js"></script>
 <script src="js/art.js"></script>
 <script src="js/hero.js"></script>
 <script src="js/world.js"></script>
+<script src="js/hon.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/talk.js"></script>
 <script src="js/rivals.js"></script>

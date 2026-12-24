@@ -1,6 +1,6 @@
 /* ライバルの走りを作る。人間らしいボットを本物の物理で走らせ、狙った速さの走りを10Hzで記録して js/rivals.js に書く。
    node kagetobi/tests/rivals.js 会場番号  → tests/.rec<番号>.json / 引数なし → 5会場ぶんをまとめて js/rivals.js */
-const path = require('path'), fs = require('fs'); require(path.join(__dirname, '../js/sim.js')); require(path.join(__dirname, '../js/course.js'));
+const path = require('path'), fs = require('fs'); require(path.join(__dirname, '../js/sim.js')); require(path.join(__dirname, '../js/gym.js')); require(path.join(__dirname, '../js/course.js'));
 const C = globalThis.YOI.course, { play } = require('./human.js'), MODES = 'ground,air,swing,chime,bamboo,kite,ride,slide,mortar,climb,bitten,wall,warp'.split(','), HZ = 10, tmp = n => path.join(__dirname, `.rec${n}.json`);
 function record(c, seed, sig, lazy) {
   const F = []; const snap = s => { const p = s.p, a = p.mode === 'swing' ? s.d[p.on].a : p.a; F.push([p.x, p.y, MODES.indexOf(p.mode), a, (p.side === 1 || p.i % 2) ? 1 : 0]); };

@@ -140,3 +140,24 @@ h1,h2,h3,p,ol,ul{margin:0}ol,ul{padding:0;list-style:none}i,em,u{font-style:norm
 @media (orientation:landscape) and (max-height:430px){.card .btn{margin-top:7px;min-height:42px;padding:5px 10px 6px}.card .btn.main{min-height:46px;font-size:21px;margin-top:8px}.card h2{font-size:23px}.tipbox{margin-top:7px;padding:6px 11px;font-size:14px;line-height:1.4}.place{font-size:66px}.big{font-size:40px}.rank{margin-top:0}.rank li{height:30px}#title .btn:not(.main){min-height:44px;font-size:16px;padding:5px 8px}#title .btn small{display:none}.menu{gap:7px}.riv{margin-top:6px}.riv li{padding:3px 10px}.row{margin-top:5px}.row b{display:inline;margin-left:5px}.barp{margin-top:9px}.sets{display:grid;grid-template-columns:1fr 1fr;column-gap:18px}.set{min-height:40px;font-size:14px}.set small{display:none}#setting .card,#paused .card{width:min(100%,640px)}}
 @media (max-height:680px) and (orientation:portrait){.card .btn.main{min-height:58px;font-size:23px}.place{font-size:68px}.big{font-size:44px}#title .logo{margin-top:44px;width:min(70vw,34vh)}.card{padding:13px 16px 14px}.set small{display:none}}
 @media (prefers-reduced-motion:reduce){#clock.low,#coach,.zone.both .key i{animation:none}}
+
+/* ---- 本戦 ---- */
+#stg,#hgt{display:none;position:absolute}
+.hon #ki,.hon #pos{display:none}
+.hon #stg{display:flex;align-items:baseline;gap:5px;top:calc(10px + var(--st));left:calc(12px + var(--sl));height:46px;padding:0 13px 0 10px;background:var(--ink);clip-path:polygon(0 0,100% 0,calc(100% - 9px) 100%,0 100%)}
+#stg b{font:800 34px/46px var(--n)}#stg span{font:800 14px/1 var(--n);letter-spacing:.04em}
+.hon #clock{min-width:112px;padding:0 12px}.hon #clock b{font-size:42px}
+.free #clock{background:var(--ink);color:var(--paper);padding:0 12px}.free #clock b{font:400 17px/46px var(--f)}
+.hon #clock.last b{display:inline-block;animation:tick 1s infinite}@keyframes tick{0%{transform:scale(1.22)}30%{transform:scale(1)}}
+.hon #clock.stop{background:#ffc93c;color:var(--ink);animation:rk .5s}.free #clock.stop b{font:800 42px/46px var(--n)}
+.fin #top{top:calc(66px + var(--st))}.fin #clock{height:84px;min-width:206px;box-shadow:0 0 0 5px var(--ink)}.fin #clock b,.fin #clock.stop b{font-size:80px;line-height:84px}
+.fin #hgt{display:block;top:calc(162px + var(--st));left:50%;transform:translateX(-50%);background:var(--ink);padding:2px 14px 3px;font:400 21px/1.35 var(--f);font-variant-numeric:tabular-nums;white-space:nowrap}
+.fin #talk{top:calc(208px + var(--st))}
+#gauge #gCap{fill:none;stroke:#f7f5ea55;stroke-dasharray:150.8;stroke-dashoffset:150.8}
+#count b.go{white-space:nowrap}#count b.long{font-size:.5em}
+.rule{width:min(100%,560px);font:400 15px/1.45 var(--f);margin:-2px 0 11px}
+.venue.st .no{width:44px}.venue.st h3{font-size:clamp(18px,5.3vw,24px);white-space:nowrap}.venue .lim{flex:none;min-width:70px;background:#17203acc;padding:6px 9px 7px;text-align:center;font:400 14px/1.25 var(--f)}.venue .lim b{font:800 34px/1 var(--n);margin-right:1px}
+.btn.main small{color:#fff}.btn.go1{width:min(100%,560px);flex:none}.menu .wide{grid-column:1/-1}
+.big small:first-child{margin:0 6px 0 0}
+@media (orientation:landscape){.venue.st h3{font-size:clamp(15px,2.3vw,20px)}.fin #top{top:calc(10px + var(--st));left:50%}.fin #clock{height:64px;min-width:160px}.fin #clock b,.fin #clock.stop b{font-size:60px;line-height:64px}.fin #hgt{top:calc(84px + var(--st))}.fin #talk{top:calc(120px + var(--st))}.rule{width:100%;margin-bottom:7px}.btn.go1{width:100%;min-height:52px;font-size:21px}.menu .wide{grid-column:auto}.venue.st .no{width:auto}}
+@media (max-height:680px) and (orientation:portrait){.btn.go1{min-height:62px;font-size:23px}#title .btn.main{min-height:62px;font-size:24px}#title .menu{gap:8px}}
