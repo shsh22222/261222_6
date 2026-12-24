@@ -18,7 +18,7 @@
   const tint = c => `color-mix(in srgb, ${c} 45%, #fff)`;
 
   const SCREENS = {
-    title: () => `<div class="top"><span class="chip">${star}${save.star}</span></div>
+    title: () => `<div class="top"><claude-share></claude-share><span class="chip">${star}${save.star}</span></div>
       <h1 class="logo"><span data-t="もふもふ">もふもふ</span><span data-t="オープン">オープン</span></h1><div class="sp"></div>
       <div class="menu"><button class="btn main" data-go="ladder">大会にでる</button>
       <button class="btn blue" data-go="endless">むげんラリー${save.best ? `<small>ベスト ${save.best}</small>` : ''}</button>
