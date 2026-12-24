@@ -99,4 +99,5 @@ node tests/balance.js 4 duo
 
 ## 同じリポジトリのほかのゲーム
 
+- [カゲトビ](kagetobi/README.md): 三人のライバルと競う、現代の忍者スポーツ(`kagetobi/index.html`)
 - [ヨイトビ](yoitobi/README.md): 落ちたら終わりの夜祭り障害走(`yoitobi/index.html`)

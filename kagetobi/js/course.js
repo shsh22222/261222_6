@@ -1,0 +1,143 @@
+/* カゲトビ: コース。五つの会場 + 日替わり走 */
+(function (root) {
+  'use strict';
+  const Y = root.YOI = root.YOI || {};
+
+  /* 仕掛けの名前と、走りながら読める短いコツ(10字まで) */
+  const OBST = {
+    tobi: { n: '浮橋', h: '長押しで高く跳ぶ' }, wall: { n: '壁走り', h: '左は押したまま' }, poi: { n: '薄氷', h: '止まらず走る' }, drum: { n: '畳返し', h: '着く瞬間に右' }, lion: { n: 'どんでん扉', h: '左をはなして待つ' },
+    swing: { n: '鉤縄', h: '前に振れたら右' }, cork: { n: '車剣', h: '低い刃を跳ぶ' }, mato: { n: '打剣', h: '跳んで、もう一度右' }, koi: { n: '巻物すべり', h: '端ぎりぎりで右' }, scan: { n: '隠れ身', h: '光が来たら止まる' },
+    yoyo: { n: '水蜘蛛', h: '浮きあがりで跳ぶ' }, kendama: { n: '撞木', h: '抜けた直後に走る' }, chime: { n: '鳴子わたり', h: '輪が重なる時に押す' }, fan: { n: '昇り風', h: '風が立ったら跳ぶ' }, kite: { n: 'ムササビ翼', h: '右で上がる' },
+    bamboo: { n: '石垣のぼり', h: '左右を交互に' }, daruma: { n: '焙烙玉', h: '左で前、はなすと後' }, mortar: { n: 'のろし筒', h: '三つ目の音で右' }, goal: { n: '終点', h: 'そのまま駆けこめ' }
+  };
+
+  class Build {
+    constructor(y) { this.x = 0; this.y = y || 3; this.parts = []; this.secs = []; this.n = 0; }
+    add(q) { this.parts.push(q); return q; }
+    plat(len, o) { this.add(Object.assign({ t: 'plat', x0: this.x, x1: this.x + len, y: this.y, k: this.n++ }, o)); this.x += len; return this; }
+    gap(w, dy) { this.x += w; this.y += dy || 0; return this; }
+    sec(key) { this.secs.push({ x: Math.max(0, this.x - 3.5), key }); return this; }
+    star(dx, dy) { this.add({ t: 'star', x: this.x + dx, y: this.y + dy }); return this; }
+    arc(w, h, n) { for (let i = 1; i <= n; i++) { const u = i / (n + 1); this.star(w * u, 0.9 + h * 4 * u * (1 - u)); } return this; } // ジャンプの軌道に沿った金平糖
+    cp(len) { this.add({ t: 'cp', x: this.x + 1.6, y: this.y }); return this.plat(len || 7); }
+    poi(n, gap) { const r = 1.05; for (let i = 0; i < n; i++) { if (i) this.x += gap || 0; this.add({ t: 'poi', x: this.x + r, y: this.y, r }); this.x += r * 2; } return this; }
+    drum(dy, w) { const r = w || 1.2; this.y += dy || 0; this.add({ t: 'drum', x: this.x + r, y: this.y, r }); this.x += r * 2; return this; }
+    yoyo(dy) { const r = 1.42; this.y += dy || 0; this.add({ t: 'yoyo', x: this.x + r, y: this.y, r }); this.x += r * 2; return this; }
+    swing(dx, L, a0) { this.x += dx; this.add({ t: 'swing', x: this.x, y: this.y + 2.8 + L, L, a0: a0 || 0.12 }); return this; }
+    lion(at, T, open, ph) { this.add({ t: 'lion', x: this.x + at, y: this.y, T, open, ph }); return this; }
+    ball(at, T, ph) { this.add({ t: 'kendama', x: this.x + at, y: this.y, L: 5.5, A: 3.4, T, ph }); return this; }
+    cork(at, T, ph, v, range) { this.add({ t: 'cork', x: this.x + at, y: this.y, T, ph, v, range }); return this; }
+    koi(len, drop, lip) { this.add({ t: 'koi', x0: this.x, x1: this.x + len, y: this.y, drop, lip }); this.x += len; this.y += lip - drop; return this; }
+    bamboo(h, gusts) { this.x += 0.55; this.add({ t: 'bamboo', x: this.x, y0: this.y, y1: this.y + h, gusts }); this.y += h; this.x += 0.8; return this; }
+    chime(dx, n, gap, beat) { this.x += dx; this.add({ t: 'chime', x0: this.x, x1: this.x + (n - 1) * gap, y: this.y + 2.75, n, gap, beat }); this.x += (n - 1) * gap; return this; }
+    daruma(len, k, c) { this.x += 1.2; this.add({ t: 'daruma', x0: this.x, x1: this.x + len, y: this.y, R: 1.25, k, c }); this.x += len; return this; }
+    updraft(w, h, up, T, duty, ph) { this.add({ t: 'fan', x0: this.x, x1: this.x + w, y0: this.y - 6, y1: this.y + h, up, T, duty, ph: ph || 0 }); return this; }
+    head(at, w, ax, T, duty, ph) { this.add({ t: 'fan', x0: this.x + at, x1: this.x + at + w, y0: this.y - 1, y1: this.y + 6, ax, T, duty, ph: ph || 0 }); return this; }
+    kite(len, dy, hi) { this.x += 1.6; this.add({ t: 'kite', x0: this.x, x1: this.x + len, y: this.y + 2.7, y1: this.y + dy, lo: Math.min(this.y, this.y + dy) - 0.6, hi: this.y + hi }); this.x += len; this.y += dy; return this; }
+    smoke(at, h, r, T, ph) { this.add({ t: 'smoke', x: this.x + at, y: this.y + h, r, T, ph }); return this; }
+    mortar(vx, vy, fuse) { const r = 1.3; this.add({ t: 'mortar', x: this.x + r, y: this.y, r, vx, vy, fuse: fuse || 1.5 }); this.x += r * 2; return this; }
+    /* 壁走り: len m の壁と、そのあとのすき間 */
+    wall(len, w, dy) { this.add({ t: 'wall', x0: this.x - 0.4, x1: this.x + len, y0: this.y - 2.6, y1: this.y + 5 }); return this.gap(len + (w || 0), dy); }
+    /* 走査光: at から w m の床を、光が出口側から手前へなめる */
+    scan(at, w, T, ph, v) { const x0 = this.x + at; this.add({ t: 'scan', x0, x1: x0 + w, y: this.y, T, ph, v: v || 7 }); return this; }
+    /* 打剣: 的に当てると w m の橋がのびる。A は的の上下幅 */
+    mato(w, A, T) { const id = 'b' + this.parts.length; this.add({ t: 'target', x: this.x + 2.2, y: this.y + 2.9, open: id, A: A || 0, T: T || 2.4, ph: 0 }); this.add({ t: 'bridge', x0: this.x, x1: this.x + w, y: this.y, id }); return this.gap(w); }
+    tgt(dx, dy) { this.add({ t: 'target', x: this.x + dx, y: this.y + dy }); return this; } // 任意の的。当てると0.5秒もどる
+    /* 近道(上の道)。上段に床を置くと下の人がつかえるので、薄氷・巻物・翼だけで作る */
+    up(dx, dy, n) { for (let i = 0; i < n; i++) this.add({ t: 'poi', x: this.x + dx + 1.05 + i * 2.1, y: this.y + dy, r: 1.05 }); return this.star2(dx + n * 1.05, dy + 1); }
+    star2(dx, dy) { for (const k of [-1.2, 0, 1.2]) this.star(dx + k, dy); return this; }
+    upkoi(dx, dy, len, drop, lip) { this.add({ t: 'koi', x0: this.x + dx, x1: this.x + dx + len, y: this.y + dy, drop, lip }); return this; }
+    upkite(dx, dy, len, hi) { this.add({ t: 'kite', x0: this.x + dx, x1: this.x + dx + len, y: this.y + dy, y1: this.y + 3, lo: this.y + 2.5, hi: this.y + (hi || 8) }); return this; }
+    goal(len) { this.sec('goal'); const g = { x: this.x + (len || 14) - 4, y: this.y }; this.plat(len || 14, { goal: 1 }); this.add({ t: 'goal', x: g.x, y: g.y }); this.goalAt = g; return this; }
+    done(meta) {
+      const lo = q => q.x0 !== undefined ? q.x0 : q.x; this.parts.sort((a, b) => lo(a) - lo(b));
+      return Object.assign({ parts: this.parts, secs: this.secs, goal: this.goalAt, end: this.x, start: { x: 2.5, y: this.startY || 3 } }, meta);
+    }
+  }
+
+  const STAGES = [
+    { id: 'k1', no: '一', n: '朝の運河', sub: '水面を一気に駆けぬける', theme: 'unga', limit: 60, ki: 50, make: b => b
+      .plat(16).sec('tobi').arc(3.4, 1.3, 2).gap(3.4).plat(6).arc(4.2, 1.6, 3).gap(4.2).plat(5).arc(4.8, 1.8, 3).gap(4.8, 0.6).plat(8)
+      .sec('wall').star(3, 2.2).star(5, 2.2).wall(6.5, 3.4).plat(7).star(4, 2.2).star(6, 2.2).wall(8, 3.6).cp(8)
+      .sec('poi').poi(4).gap(1.4).poi(3).star(-3.1, 0.9).star(-1, 0.9).gap(3).poi(2).gap(1.6).plat(7)
+      .sec('drum').gap(2.4, -0.6).drum(0, 1.5).star(1.6, 4.6).star(2.6, 5).gap(2.9).drum(0, 1.5).star(1.4, 5).gap(3.2, 1.4).cp(8)
+      .sec('lion').lion(5, 2.6, 0.62, 0).lion(11, 2.6, 0.62, 0.45).plat(16).gap(2.4, -0.4).drum(0, 1.5).star(2.6, 5.2).star(4.2, 5.6).gap(3, 0.4).lion(4, 2.6, 0.5, 0.3).cp(12)
+      .sec('poi').gap(3).poi(3).sec('wall').wall(9, 3.6).plat(5).gap(2.7, -0.4).drum(0, 1.5).gap(3.1, 1.3).plat(5).gap(4.6, -0.4).sec('poi').poi(3).gap(1.4).poi(2).sec('wall').star(4, 2).star(6, 2).wall(9, 3.8).goal(16) },
+    { id: 'k2', no: '二', n: '夕暮れの屋上', sub: 'ビルからビルへ、縄と手裏剣で', theme: 'okujo', limit: 66, ki: 100, y: 15, make: b => b
+      .plat(15).sec('swing').swing(3.6, 3.2).arc(6.4, 0.2, 2).swing(6.4, 3.2).gap(4.6, -0.4).plat(9)
+      .sec('cork').cork(23, 1.6, 0, 7.5, 24).gap(1).plat(22).star(-16, 2.9).star(-10, 2.9).gap(3.6).cp(9)
+      .sec('mato').mato(8).plat(8)
+      .sec('wall').star(5, 2.2).wall(8, 3.6).plat(4).sec('swing').swing(3.8, 3.2).swing(6.6, 3.6).up(5.4, 2.2, 6).gap(4.6).plat(9).sec('mato').mato(8, 0.8).cp(8)
+      .sec('drum').gap(2.8, 0.2).drum().star(1.7, 5).tgt(4, 5).gap(3.4, 2.4).drum().star(1.7, 5).gap(3.4, 2.4).plat(8)
+      .sec('lion').lion(4, 2.2, 0.55, 0).cork(26, 1.7, 0.3, 8, 16).lion(9, 2.2, 0.55, 0.4).plat(22).gap(3.8)
+      .sec('poi').poi(2).gap(3).poi(2).star(-1, 2.6).gap(3, 0.6).poi(2).gap(1.6).cp(7)
+      .sec('koi').koi(28, 9, 1.6).arc(8, 2.6, 4).tgt(13, 3.4).gap(8, -0.4).goal(20) },
+    { id: 'k3', no: '三', n: '夜の湾岸工場', sub: '光をさけ、音をたてずに', theme: 'kojo', limit: 74, y: 4, make: b => b
+      .plat(12).sec('scan').scan(1, 13, 3.4, 0.5).scan(17, 13, 3.4, 0.1).plat(33)
+      .sec('yoyo').gap(2.8).yoyo().star(1.4, 3).gap(2.8).yoyo(0.5).star(1.4, 3).gap(3, 1).cp(8)
+      .sec('kendama').ball(4.5, 2.6, 0).ball(8, 2.6, 0.18).ball(11.5, 2.6, 0.36).plat(16).star(-9.8, 1).star(-6.2, 1)
+      .sec('chime').chime(3.2, 7, 1.5, 0.56).gap(4.6, -0.3).cp(8)
+      .sec('yoyo').gap(3).yoyo().up(2.2, 3.4, 6).gap(3, 0.6).sec('scan').scan(2, 14, 3, 0.2).plat(18)
+      .sec('swing').swing(3.6, 3).tgt(3.4, 1.6).swing(6.6, 3.8).gap(4.6).cp(8)
+      .sec('poi').gap(3).poi(3).gap(3).poi(3).gap(2.4).plat(7)
+      .sec('chime').chime(3.2, 6, 1.5, 0.5).gap(4.6, -0.3).sec('scan').scan(1, 13, 3, 0.6).plat(15).sec('kendama').ball(3.5, 2.2, 0).ball(7, 2.2, 0.25).plat(11).arc(4, 1.6, 3).gap(4).goal(16) },
+    { id: 'k4', no: '四', n: '霧の渓谷', sub: '風に乗って、ダムを越える', theme: 'keikoku', limit: 74, y: 17, make: b => b
+      .plat(14).sec('fan').updraft(10.5, 5, 5.2, 3, 0.62).arc(10.5, 2.4, 4).gap(10.5, 1.4).plat(7).updraft(11, 5.4, 5.4, 2.8, 0.55, 0.3).arc(11, 2.6, 4).gap(11, 1.4).cp(9)
+      .sec('kite').smoke(11, 3.4, 1.3, 2.6, 0).star(7, 3).star(15, 1.4).kite(18, -0.6, 6.4).gap(5.5).cp(9)
+      .sec('drum').gap(2.8, -0.4).drum().gap(4, 0.4).sec('bamboo').plat(2).bamboo(9, [0.3, 0.7]).plat(8).star(-4, 1).star(-2.5, 1)
+      .sec('daruma').daruma(20, 4.2, 2.7).gap(5, -0.6).cp(8)
+      .sec('wall').star(4, 2.2).star(6, 2.2).wall(8.5, 3.2).plat(5).star(5, 2.2).tgt(9, 1.8).wall(9.5, 3.4).plat(8)
+      .sec('koi').koi(26, 9, 1.6).upkite(11, 5.4, 25.6).sec('kite').gap(3.4).smoke(14, 1.5, 1.2, 2.2, 0).smoke(21, 4.2, 1.4, 2.2, 0.5).smoke(28, 1.6, 1.3, 2.2, 0.2).star(17, 4.6).star(25, 3).kite(32, 0, 6.8).gap(5.5).goal(17) },
+    { id: 'k5', no: '五', n: 'ドーム決勝', sub: 'すべての技を、ひと息に', theme: 'dome', limit: 82, y: 4, make: b => b
+      .plat(13).sec('drum').gap(2.8, 0.2).drum().star(1.7, 5).gap(3.4, 2.4).drum().star(1.7, 5).gap(3.4, 2.4).plat(5).sec('wall').star(5, 2.2).wall(9.5, 3.4).plat(4)
+      .sec('swing').swing(3.8, 3).swing(6.8, 3.6).star(3.3, 1.2).gap(4.6, 0.4).cp(8)
+      .sec('scan').scan(1, 14, 2.8, 0.35, 8).plat(18).sec('chime').chime(3.2, 8, 1.5, 0.46).gap(4.6).plat(10)
+      .sec('bamboo').plat(2.5).bamboo(9, [0.35, 0.7]).cp(8)
+      .sec('daruma').daruma(20, 4.8, 3).gap(5).plat(8)
+      .sec('kendama').cork(20, 1.6, 0, 8, 19).ball(5, 2, 0).ball(9, 2, 0.4).plat(16).sec('mato').mato(8, 0.9).cp(9)
+      .sec('mortar').gap(3).mortar(6.5, 17).star(4.3, 8.6).star(5.5, 8.2).upkoi(7.5, 7.4, 22, 4, 1.2).gap(6.9, 4.6).sec('scan').scan(1.5, 12, 2.8, 0.1, 8).plat(15).sec('wall').star(4, 2.2).star(7, 2.2).wall(10, 4).plat(8).gap(4).goal(20) }
+  ];
+  const cache = {};
+  function stage(i) {
+    if (cache[i]) return cache[i]; const s = STAGES[i], b = new Build(s.y); b.startY = b.y; s.make(b);
+    return cache[i] = b.done({ id: s.id, no: s.no, name: s.n, sub: s.sub, theme: s.theme, limit: s.limit, ki: s.ki || 0, idx: i });
+  }
+
+  /* ---- 日替わり走: 種(シード)から作る終わりのないコース ---- */
+  function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  const SEG = { // f: 難しさ 0〜1、r: 乱数。始まりも終わりも足場の上
+    tobi: (b, f, r) => { for (let i = 0; i < 3; i++) { const w = 3.4 + r() * 1.6 + f * 1.2; b.arc(w, 1.6, 2).gap(w, r() < 0.4 ? 0.8 : 0).plat(5.5 - f * 2); } },
+    poi: (b, f, r) => { for (let i = 0; i < 2 + (f * 3 | 0); i++) { b.poi(r() < f ? 1 : 2).gap(2.6 + r() * 0.8); } b.star(-1, 2.4).plat(6); },
+    drum: (b, f, r) => { b.gap(2.6, -0.4); for (let i = 0; i < 2 + (f * 1.9 | 0); i++) { b.drum(i ? 1 : 0).star(1.6, 4.9).gap(3.2 + f * 0.4); } b.gap(0, 1.4).plat(6); },
+    swing: (b, f, r) => { b.swing(3.6, 3.2); for (let i = 0; i < 1 + (f * 2.5 | 0); i++) b.swing(6.2 + r() * 0.6, 3 + r() * 0.6).star(-3.2, 1.2); b.gap(4.6, -0.3).plat(7); },
+    lion: (b, f, r) => { const T = 2.6 - f * 0.6, o = 0.62 - f * 0.1; b.lion(4, T, o, r()).lion(9, T, o, r()).plat(12); },
+    yoyo: (b, f, r) => { for (let i = 0; i < 3; i++) b.gap(3 + f * 0.5).yoyo(i ? 0.5 : 0).star(1.5, 3.1); b.gap(3.2, 0.8).plat(6); },
+    cork: (b, f, r) => { b.cork(20, 1.7 - f * 0.4, r(), 7 + f * 2, 21).plat(20).star(-13, 2.8).star(-7, 2.8); },
+    kendama: (b, f, r) => { const T = 2.6 - f * 0.6, p = r(); for (let i = 0; i < 3; i++) b.ball(4 + i * 3.6, T, p + i * 0.2); b.plat(15).star(-9.4, 1); },
+    koi: (b, f) => { b.koi(22, 6.5, 1.4).arc(7.6 + f, 2.4, 4).gap(7.6 + f, -0.3).plat(8); },
+    bamboo: (b, f, r) => { b.plat(2.5).bamboo(6 + f * 4, f > 0.4 ? [0.35, 0.7] : [0.5]).plat(7); },
+    chime: (b, f) => { b.chime(3.2, 5 + (f * 5 | 0), 1.5, 0.56 - f * 0.13).gap(4.5, -0.3).plat(7); },
+    daruma: (b, f) => { b.daruma(14 + f * 8, 4 + f, 2.7 + f * 0.4).gap(4.8, -0.4).plat(7); },
+    fan: (b, f, r) => { b.updraft(10, 5, 5.2, 3 - f * 0.4, 0.62 - f * 0.08, r()).arc(10, 2.4, 4).gap(10, 1).plat(7); },
+    kite: (b, f, r) => { for (let i = 0; i < 2 + (f * 2 | 0); i++) b.smoke(11 + i * 6.5, r() < 0.5 ? 1.4 : 4, 1.3, 2.6 - f * 0.5, r()).star(11 + i * 6.5, 2.8); b.kite(18 + 13 * f, 0, 6.5).gap(5.2, -0.2).plat(8); },
+    wall: (b, f, r) => { for (let i = 0; i < 1 + (f * 1.9 | 0); i++) b.star(3.5, 2.2).star(5.5, 2.2).wall(7 + f * 3 * r(), 3.4 + f * 0.6).plat(6); },
+    scan: (b, f, r) => { b.scan(1.5, 13, 3.4 - f * 0.6, r(), 7 + f).plat(17); },
+    mato: (b, f, r) => { b.plat(6).mato(7 + f * 2, f * 0.9, 2.6 - f * 0.4).plat(7); void r; },
+    mortar: (b) => { b.gap(3).mortar(6.5, 17).star(4.3, 8.6).gap(6.7, 4).plat(8); }
+  };
+  const ORDER = ['tobi', 'poi', 'wall', 'drum', 'swing', 'lion', 'scan', 'yoyo', 'cork', 'mato', 'koi', 'kendama', 'chime', 'bamboo', 'fan', 'daruma', 'kite', 'mortar'];
+  const THEMES = ['unga', 'okujo', 'kojo', 'keikoku', 'dome'];
+  function endless(seed, count) {
+    const r = rng(seed), b = new Build(6); b.startY = 6; b.plat(15); let last = '', last2 = ''; count = count || 240;
+    for (let i = 0; i < count; i++) {
+      const f = Math.min(1, i / 26), pool = ORDER.slice(0, Math.min(ORDER.length, 5 + i)).filter(k => k !== last && k !== last2 && (k !== 'koi' || b.y > 9.5) && (b.y < 40 || (k !== 'bamboo' && k !== 'mortar')));
+      const k = b.y > 34 ? 'koi' : pool[r() * pool.length | 0]; last2 = last; last = k; b.sec(k); SEG[k](b, f, r); if (b.y < 4) b.gap(2.8, 1.2).plat(5); // 水面より下へ道が沈まないように
+      if (i % 2 === 1) { b.add({ t: 'gate', x: b.x + 2, y: b.y, add: Math.max(4, Math.round(15 - f * 5 - Math.max(0, i - 26) * 0.12)), cap: 45 }); b.plat(5); }
+    }
+    return b.done({ id: 'endless', no: '∞', name: '日替わり走', sub: '', theme: THEMES[seed % 5], limit: 32, endless: true, seed });
+  }
+  /* 部品1つだけのコース(検証用) */
+  function sample(key, f, seed) { const b = new Build(key === 'koi' ? 12 : 6); b.startY = b.y; b.plat(15).sec(key); SEG[key](b, f, rng(seed)); b.goal(12); return b.done({ id: key, name: key + ' ' + f, theme: 'unga', limit: 60 }); }
+  Y.course = { STAGES, OBST, SEG, stage, endless, sample, Build, rng };
+  if (typeof module !== 'undefined') module.exports = Y;
+})(typeof window !== 'undefined' ? window : globalThis);

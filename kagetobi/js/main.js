@@ -1,0 +1,245 @@
+/* カゲトビ: 進行。入力 → 物理 → 演出 をつなぐ */
+(function (root) {
+  'use strict';
+  const Y = root.YOI, T3 = root.THREE, { Sim, DT, clamp, lionShut, beamX, targetY } = Y.sim, { stage, endless, sample, STAGES, OBST } = Y.course, { Hero } = Y.hero, S = Y.sound, U = Y.ui, R = Y.rivals, A = Y.art, { $, save, store } = U;
+  const W = new Y.world.World($('c')), HZ = 10, PT = [10, 6, 4, 2], LANE = [-0.55, -0.9, -1.2];
+  let sim = null, hero = null, ghost = null, gdata = null, rec = null, mode = 'title', course = null, idx = 0, from = null, prac = false, cup = null, riv = [], acc = 0, slow = 1, stop = 0, paused = false, backT = 0, hold = false, readyT = 0, quick = false, overT = 0, beat = 0, zn = 0, best = 0, lowT = 0, gripSaid = false, script = null, simT = 0, hintI = 0, shown = {}, after = null, miss = 0, rank = { n: 4, w: 4, t: 0, say: 0 }, px = 0, py = 0;
+  const inp = { l: false, r: false, le: 0, re: 0 }, v3 = new T3.Vector3(), vis = { x: 0, y: 0 };
+  const buzz = p => { if (save.set.vib && navigator.vibrate) try { navigator.vibrate(p); } catch (e) { /* 非対応 */ } };
+  const live = () => mode === 'play' || mode === 'ready';
+
+  /* ---- 入力: 画面の左半分 / 右半分、またはキーボード ---- */
+  const pad = $('pad'), zl = pad.children[0], zr = pad.children[1], ptr = new Map(), keys = new Set();
+  const flip = () => save.set.swap && !save.set.one; // 左右の入れ替え
+  function sync() {
+    let a = false, b = false; for (const s of ptr.values()) s ? (b = true) : (a = true); zl.classList.toggle('on', a); zr.classList.toggle('on', b); if (flip()) [a, b] = [b, a]; for (const k of keys) k === 'r' ? (b = true) : (a = true);
+    inp.l = save.set.one ? !a : a; inp.r = b; // 片手: 左は「止まる」
+  }
+  function press(side) { if (side) inp.re = 1; else if (!save.set.one) inp.le = 1; sync(); }
+  pad.addEventListener('pointerdown', e => {
+    e.preventDefault(); S.init(); let s = e.clientX > innerWidth / 2 ? 1 : 0; if (save.set.one) { const q = zl.getBoundingClientRect(); s = e.clientX > q.left - 10 && e.clientX < q.right + 10 && e.clientY > q.top - 10 ? 0 : 1; }
+    ptr.set(e.pointerId, s); press(s ^ (flip() ? 1 : 0));
+  }, { passive: false });
+  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (ptr.delete(e.pointerId)) sync(); });
+  for (const n of ['touchstart', 'touchmove', 'contextmenu', 'gesturestart']) pad.addEventListener(n, e => e.preventDefault(), { passive: false });
+  const KM = { ArrowRight: 'l', KeyD: 'l', KeyF: 'l', ShiftLeft: 'l', Space: 'r', ArrowUp: 'r', KeyJ: 'r', KeyK: 'r' };
+  addEventListener('keydown', e => {
+    if (e.code === 'Escape' && live()) return paused ? resume() : pause(); const k = KM[e.code];
+    if (!live() || paused) { if (mode === 'over' && !after && !e.repeat && k === 'r') { const b = document.querySelector('.scr.on .btn.main'); if (b) { e.preventDefault(); b.click(); } } return; }
+    if (!k) return; e.preventDefault(); if (e.repeat) return; S.init(); keys.add(k); press(k === 'r' ? 1 : 0);
+  });
+  addEventListener('keyup', e => { const k = KM[e.code]; if (k && keys.delete(k)) sync(); });
+  const letGo = () => { ptr.clear(); keys.clear(); sync(); inp.le = inp.re = 0; };
+  addEventListener('blur', () => { letGo(); if (live()) pause(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (live()) pause(); S.sleep(true); } else S.sleep(false); });
+  let wide = innerWidth > innerHeight; addEventListener('resize', () => { const w = innerWidth > innerHeight; if (w !== wide) { wide = w; letGo(); if (live()) pause(); } });
+  for (const n of ['pointerdown', 'touchend']) addEventListener(n, () => S.init(), { passive: true });
+
+  /* ---- 場面の切り替え ---- */
+  const shades = [1, 2, 3].map(i => { const h = new Hero(null, R.COL[i]); h.root.visible = false; W.scene.add(h.root); return h; });
+  const stars = Array.from({ length: 4 }, () => { const m = A.M(A.geo('shu', A.starGeo), A.lit('#f7f5ea'), 0, 0, 0.1, W.scene); m.visible = false; m.scale.setScalar(1.5); return m; });
+  function makeHero() { for (const h of [hero, ghost]) if (h) { W.scene.remove(h.root); h.dispose(); } hero = new Hero(save.look); ghost = new Hero(null, R.COL[0]); ghost.root.visible = false; W.scene.add(hero.root, ghost.root); }
+  const hideAll = () => { ghost.root.visible = false; shades.forEach(h => { h.root.visible = false; }); stars.forEach(m => { m.visible = false; }); };
+  function demo(th) { course = stage(th); W.load(course); sim = new Sim(course, { x: 5, y: course.start.y }); riv = []; hideAll(); W.party = false; W.view = 'title'; W.stream(sim, 5); W.camera({ x: 5, y: course.start.y, gy: course.start.y, mode: 'ground' }, 0, true); hero.root.visible = true; hero.aura.visible = false; $('hud').hidden = true; mode = 'title'; paused = false; U.clearHud(); U.count(''); S.music('title'); S.heat(0); }
+  const last = () => clamp(save.open - 1, 0, 4);
+  function title() { cup = null; if (mode !== 'title' || W.view !== 'title') demo(last()); U.title(); }
+  function select() { cup = null; if (mode !== 'title') demo(last()); U.select(); }
+  function setup(c, at) {
+    course = c; from = at || null; sim = new Sim(c, from); W.party = W.card = false; W.load(c); W.view = 'run'; const p = sim.p; W.stream(sim, p.x); W.camera({ x: p.x, y: p.y, gy: p.y, mode: 'ground' }, 0, true); hero.spin = 0; hero.rot = 0; hero.root.visible = true; hideAll();
+    acc = 0; slow = 1; stop = 0; backT = 0; hold = false; simT = sim.t; rec = []; zn = 0; lowT = 0; miss = 0; gripSaid = false; shown = {}; px = p.x; py = p.y; after = null; bounce = -1; hintI = 0; while (hintI < c.secs.length && c.secs[hintI].x < p.x - 6) hintI++;
+    const race = !c.endless && !c.dojo && !prac, b = race && save.best[c.id]; if (!race) riv = []; else if (!riv.length || riv.id !== c.id || (cup && riv.cup !== cup)) { riv = R.pick(c.idx, b && b.t, save.runs, cup && cup.who); riv.id = c.id; riv.cup = cup; } riv.forEach(r => { r.st = 0; r.outT = 0; });
+    rank = { n: riv.length + 1, w: riv.length + 1, t: 0, say: 0 }; U.clearHud(); U.ticks(c, riv.length); $('posM').textContent = riv.length + 1; $('hud').hidden = false; best = c.endless || c.dojo ? 0 : save.prog[c.id] || 0; gdata = race && !cup && save.set.ghost ? U.ghosts.get(c.id) : null; $('gdot').hidden = !gdata; S.music(c.theme); S.heat(0); hud(true);
+  }
+  function start(i) { idx = i; prac = false; riv = []; setup(stage(i)); mode = 'intro'; $('hud').hidden = true; U.intro(course, i, riv, !!cup); }
+  /* はじめての一本は、説明カードも秒読みもなし。左を押した時から時計が動く */
+  function first() { idx = 0; prac = false; riv = []; setup(stage(0)); mode = 'play'; U.hide(); letGo(); hold = !save.set.one; $('coach').hidden = !hold; U.say('start', 1); }
+  function ready(q) { mode = 'ready'; quick = !!q; readyT = q ? 0.7 : 1.8; beat = 9; U.hide(); $('hud').hidden = false; U.count(''); W.view = 'run'; if (!course.dojo) U.say(q ? 'retry' : course.endless ? 'solo' : 'start', 1); letGo(); }
+  function retry() { paused = false; S.duck(false); if (course.dojo) return dojo(course.id); if (course.endless) { setup(endless(U.today())); return ready(true); } const p = prac; prac = false; if (p) riv = []; setup(stage(idx)); ready(true); }
+  function practice() { const c = sim.cp; if (!c) return; prac = true; setup(course, { x: c.x, y: c.y, t: Math.min(c.t, course.limit - 40), limit: course.limit, ki: 100 }); ready(true); }
+  function dojo(k) { prac = false; cup = null; const c = Object.assign(sample(k, 0.2, 7), { dojo: true, limit: 999, ki: 100, theme: ['unga', 'okujo', 'kojo', 'keikoku', 'dome'][Object.keys(OBST).indexOf(k) % 5] }); setup(c); ready(true); }
+  function startCup() { const n = save.runs % 6; cup = { i: 0, who: [n, (n + 2) % 6, (n + 3) % 6], pt: [0, 0, 0, 0] }; start(0); }
+  function quit() { paused = false; S.duck(false); const e = course.endless || cup, d = course.dojo; mode = ''; W.party = false; if (e || d) { title(); if (d) U.dojo(); } else select(); }
+  function pause() { if (paused) return; paused = true; backT = 0; U.count(''); S.duck(true); U.pause(!!cup); }
+  function resume() { paused = false; S.duck(false); U.hide(); letGo(); if (mode === 'play' && !hold) { backT = 1.2; beat = 9; } }
+  $('pauseB').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); S.init(); if (live()) pause(); }); // click だと、もう一方の指で走っている間は届かない
+  $('ui').addEventListener('pointerdown', e => { if (e.target.id === 'over' && e.clientX > innerWidth / 2 && mode === 'over' && sim.over !== 'clear' && !cup) { const b = e.target.querySelector('.btn.main'); if (b) b.click(); } });
+  U.go = { start, select, title, first, dojo, retry, practice, quit, resume, ready: () => ready(false), cup: startCup, endless() { prac = false; cup = null; setup(endless(U.today())); ready(false); }, shop() { W.view = 'shop'; U.shop(); }, look() { makeHero(); hero.cheer = 1.6; }, calm(v) { W.calm = v; } };
+
+  /* ---- 物理からの出来事を、音・粒・声に変える ---- */
+  const scr = dy => { const p = vis.x ? vis : sim.p; v3.set(p.x, p.y + (dy === undefined ? 2.3 : dy), 0).project(W.cam); return [(v3.x * 0.5 + 0.5) * W.w, (0.5 - v3.y * 0.5) * W.h]; };
+  const pop = (t, c, dy) => { const [x, y] = scr(dy); U.pop(t, x, y, c); };
+  /* 会心の動き。続けるほど大きくほめる */
+  function nice(t, s) { const n = sim.p.flow; pop(n > 1 ? `${t} ${n}連` : t, n > 2 ? 'big' : 'good'); if (s) stop = Math.max(stop, s); if (n >= 3) { W.cheer = 1; S.play('cheer', 0.35 + Math.min(0.5, n * 0.05)); } if (n === 5 || (n < 3 && Math.random() < 0.2)) U.say('good', 1); }
+  const dust = (x, y, n, c) => W.spark(x, y + 0.1, 0, n, c || '#f7f5ea', { v: 2.4, l: 0.35, s: 0.22, flat: 1 });
+  const hurt = (t, k, sh, z) => { pop(t, 'big bad'); W.shake = sh; buzz(z || 80); stop = 0.07; if (k) U.say(k, 2); };
+  function event(q) {
+    const p = sim.p, x = q.x, y = q.y, a = q.a;
+    switch (q.e) {
+      case 'sec': U.say(a, 1); if (a === 'goal') { W.cheer = 1; S.play('cheer', 0.8); } break;
+      case 'flow': S.play('flow', a); break;
+      case 'jump': bounce = nextSolid(p.on) && nextSolid(p.on).t === 'drum' ? p.on : -1; S.play('jump'); dust(x, y, 6); break;
+      case 'yojump': S.play('jump'); W.ring(x, y, 0, '#bff0ff', 2.2, true); if (a) nice('無音'); break;
+      case 'land': bounce = -1; S.play('land', a); hero.land(a); if (a > 9) { dust(x, y, 8); W.shake = Math.max(W.shake, clamp((a - 7) / 20, 0.18, 0.5)); } { const n = sim.parts[p.on]; if (n && n.t === 'poi') S.play('crack'); } break;
+      case 'ukemi': hero.roll(); S.play('ukemi'); nice('受け身'); break;
+      case 'drum': bounce = p.on; S.play('drum', a); W.ring(x, p.gy + 0.1, 0, a ? '#ffd36a' : '#fff', a ? 5 : 2.6, true); W.shake = a ? 0.6 : 0.3; buzz(a ? 40 : 18); if (a) { W.spark(x, p.gy + 0.3, 0, 22, ['#cbd47c', '#f7f5ea', '#f2622b'], { v: 7, vy: 4, l: 0.8, s: 0.3 }); nice('無音', 0.045); } break;
+      case 'tear': S.play('ice'); W.spark(x, y, 0, 18, ['#fff', '#c4eef8'], { v: 3, vy: -1, l: 0.8, g: 9, s: 0.26 }); break;
+      case 'grab': S.play(a === 'swing' ? 'hook' : a === 'wall' ? 'wall' : 'grab', 1); buzz(14); if (a !== 'wall') W.ring(x, y + 1.8, 0, '#fff', 1.2); break;
+      case 'pump': S.play('reel'); break;
+      case 'letgo': S.play('letgo', a ? 1 : 0); if (a > 1) { buzz(20); nice('無音', 0.03); } else if (a) pop('よし', ''); break;
+      case 'kick': S.play('jump'); S.play('wall', 1); dust(x, y + 0.4, 10); W.ring(x, y + 0.5, -1.2, '#f2622b', a ? 2.6 : 1.4); if (a) { buzz(24); nice('無音', 0.035); } break;
+      case 'throw': S.play('shuri'); hero.throwing(); break;
+      case 'hit': { const [sx, sy] = [q.x, q.y]; S.play('stick'); buzz(24); stop = 0.05; W.spark(sx, sy, 0.4, 20, ['#f2622b', '#fff', '#17203a'], { v: 6, l: 0.6, s: 0.26 }); W.ring(sx, sy, 0.4, '#f2622b', 3); if (a.best) nice('打剣'); else pop('命中', 'good'); if (!a.open) pop('−0.5秒', '', 3.1); W.cheer = 1; U.say('hit', 1); break; }
+      case 'chime': { S.play('chime', a); const n = [...W.nodes.values()].find(g => g.userData.ring && Math.abs(sim.parts[g.userData.i].x0 - x) < 40 && x > sim.parts[g.userData.i].x0 - 3 && x < sim.parts[g.userData.i].x1 + 3); if (n) n.userData.ring(a.i); W.spark(x, y + 2, 0.3, a.best ? 12 : 5, ['#fff', '#cbd47c', '#c4eef8'], { v: 3, g: 2, l: 0.6, s: 0.2 }); buzz(10); if (a.best) pop(a.combo > 1 ? a.combo + '拍' : 'ぴたり', '', 2.9); break; }
+      case 'clank': S.play('clank'); pop('早い', 'bad'); buzz(60); U.say('clank', 0); break;
+      case 'climb': S.play('climb', a); break; case 'slipstep': S.play('slipstep'); pop('逆の手', 'bad'); break;
+      case 'gustwarn': S.play('gustwarn'); U.say('gustwarn', 2); pop(save.set.one ? '押しつづけて！' : '両手で！', 'big bad'); break; case 'gust': S.play('gust'); W.shake = 0.6; buzz([30, 30, 30]); break; case 'held': S.play('held'); nice('耐えた'); U.say('held', 2); break;
+      case 'top': S.play('letgo', 1); break;
+      case 'ride': S.play('land', 12); W.shake = 0.3; break; case 'tumble': S.play('clank'); pop('おっと', 'bad'); break; case 'bump': S.play('bonk'); W.shake = 0.6; buzz(30); break;
+      case 'slide': S.play('slide'); break; case 'koijump': S.play('jump'); W.shake = 0.35; W.spark(x, y, 0, 22, ['#fbf6e4', '#3b45b0', '#f2622b'], { v: 6, l: 0.8, s: 0.28 }); nice('無音', 0.04); break;
+      case 'found': S.play('spot'); W.spark(x, y + 1, 0, 14, '#ffe45a', { v: 5, l: 0.5, s: 0.3 }); hurt('見つかった ＋2秒', 'found', 0.5); break;
+      case 'hidden': S.play('stick'); if (a) nice('隠形'); else pop('隠れた', 'good'); U.say('hidden', 0); break;
+      case 'dash': S.play('dash'); W.ring(x, y + 0.9, 0, '#fff', 2.4); dust(x, y, 12); break;
+      case 'bite': S.play('door'); S.play('bite'); hurt('はさまれた', 'bite', 0.7, [50, 40, 50]); break; case 'spit': S.play('spit'); break;
+      case 'bonk': case 'pop': S.play(q.e); W.spark(x, y + 1, 0, 18, ['#fff', '#17203a'], { v: 6, l: 0.5, s: 0.3 }); hurt(q.e === 'bonk' ? '撞木に当たった' : '車剣に当たった', q.e, 0.8); break;
+      case 'smoke': S.play('smoke'); W.spark(x, y + 1, 0, 22, ['#4f5a7c', '#f7f5ea'], { v: 5, g: 0, l: 0.8, s: 0.6 }); hurt('煙に巻かれた', 'smoke', 0.6, 60); break;
+      case 'fuse': S.play('tick', 0); break; case 'tick': S.play('tick', a); buzz(12); break;
+      case 'launch': case 'launchUp': S.play('launch', a); W.shake = 1; buzz([20, 20, 80]); W.spark(x, y, 0, 50, ['#fff', '#cfd7e8', '#f2622b'], { v: 9, vy: 5, l: 1, s: 0.5 }); W.ring(x, y + 0.2, 0, '#fff', 6, true); hero.spin = 0; if (a) nice('無音', 0.05); break;
+      case 'star': zn++; S.play('star', zn); { const s = sim.parts[a]; W.spark(s.x, s.y, 0, 8, ['#ffd36a', '#fff'], { v: 3.4, g: 1, l: 0.5, s: 0.2 }); } break;
+      case 'kifull': S.play('kifull'); U.say('kifull', 1); if (!save.seen.ki) { save.seen.ki = 1; pop('気が満ちた', 'good', 2.9); } break;
+      case 'kawarimi': S.play('kawari'); U.flash('#fff', 0.5); stop = 0.1; W.spark(vis.x, vis.y + 0.9, 0, 34, ['#fff', '#cfd7e8', '#4f5a7c'], { v: 5, g: 0, l: 0.9, s: 0.8 }); pop('空蝉', 'big'); U.say('kawarimi', 4); W.cheer = 1; S.play('cheer', 0.7); buzz([30, 40, 60]); break;
+      case 'warped': W.spark(x, y + 0.9, 0, 26, ['#fff', '#cfd7e8'], { v: 4, g: 0, l: 0.7, s: 0.7 }); px = p.x; py = p.y; break;
+      case 'cp': S.play('cp'); split(); U.say('cp', 0); break; case 'gate': S.play('cp'); S.play('cheer', 0.6); U.say('gate', 2); pop('＋' + a + '秒', 'big'); W.cheer = 1; break;
+      case 'ledge': S.play('grab'); if (a) { pop('しがみついた', ''); U.say('ledge', 1); W.shake = 0.3; buzz(30); S.play('cheer', 0.3); } break;
+      case 'slip': S.play('slipstep'); pop('握力切れ', 'big bad'); U.say('slip', 3); break;
+      case 'out': ended(a); break; case 'clear': cleared(); break;
+    }
+  }
+  /* 中継点での差。並んでいる相手とのタイム差だけを見せる */
+  function split() {
+    if (!riv.length) { pop('中継点', '', 2.7); return; } const x = sim.cp.x, t = sim.time(), L = riv.map(r => [r.n, R.when(r.run, x)]).filter(q => q[1] < Infinity), up = L.filter(q => q[1] < t).sort((a, b) => b[1] - a[1])[0], dn = L.filter(q => q[1] >= t).sort((a, b) => a[1] - b[1])[0];
+    pop(up ? `${up[0]}まで ${(t - up[1]).toFixed(2)}秒` : dn ? `首位　${(dn[1] - t).toFixed(2)}秒差` : '中継点', 'cp', 2.9);
+  }
+
+  /* ---- 競走: 三人の影と順位 ---- */
+  function race(dt) {
+    if (!riv.length) return; const t = sim.t + (sim.over ? sim.outT : 0), me = sim.p.x, gx = course.goal.x; let n = 1;
+    riv.forEach((r, i) => {
+      const P = R.at(r.run, t), h = shades[i], x = P.x, end = P.end; P.z = P.mode === 'wall' ? -1.02 : LANE[i]; P.out = P.win = false; P.fly = 0;
+      if (end && r.run.x) { r.outT += dt; P.out = true; P.y -= r.outT * 3; P.mode = 'air'; if (!r.st) { r.st = 1; $('d' + (i + 1)).classList.add('x'); if (!sim.over) { S.play('aww'); U.say('rivalfall', 2, r.n); rank.say = 4; } } } else if (end) { P.win = true; P.vx = 0; P.mode = 'ground'; P.y = course.goal.y; r.st = 2; }
+      const see = Math.abs(x - me) < 34 && r.outT < 0.7; h.root.visible = see; if (see) h.set(P, dt, W.t); if (r.st === 2 || x > me) n++; $('d' + (i + 1)).style.left = clamp(r.st === 2 ? 100 : x / gx * 100, 0, 100) + '%'; r.x = x;
+    });
+    rank.say -= dt; if (sim.over) return; if (n !== rank.w) { rank.w = n; rank.t = 0; } else if (n !== rank.n && (rank.t += dt) > 0.4 && sim.t > 1.2) {
+      const up = n < rank.n, was = rank.n; rank.n = n; $('posN').textContent = n; const el = $('pos'); el.className = up ? 'up' : 'dn'; void el.offsetWidth; el.classList.add('go'); S.play('pass', up ? 1 : 0); if (up) W.cheer = Math.max(W.cheer, 0.8);
+      if (rank.say <= 0 && sim.t > 3) { const L = riv.filter(r => up ? r.x <= me : r.x > me).sort((a, b) => Math.abs(a.x - me) - Math.abs(b.x - me)); if (L[0] && !L[0].st && U.say(up ? 'overtake' : 'overtaken', 2, L[0].n)) rank.say = 4; } void was;
+    }
+  }
+  /* 着順。完走した順、そのあとは進んだ距離の順 */
+  function result() {
+    const gx = course.goal.x, row = (me, k, n, t, x) => ({ me, k, n, t, x, out: x ? `途中 ${Math.min(99, Math.floor(x / gx * 100))}%` : '' });
+    return [row(true, 0, 'あなた', sim.time(), sim.over === 'clear' ? 0 : Math.max(0.1, sim.p.x)), ...riv.map((r, i) => row(false, i + 1, r.f, r.run.t, r.run.x))].sort((a, b) => a.x && b.x ? b.x - a.x : a.x ? 1 : b.x ? -1 : a.t - b.t);
+  }
+  /* 五番勝負の一戦ぶんを締める */
+  function cupRound(d) {
+    d.rows.forEach((r, i) => { r.pt = PT[i]; r.tot = cup.pt[r.k] += PT[i]; }); d.cup = true; const i = cup.i;
+    if (i < 4) { d.nextLabel = `第${i + 2}戦へ`; d.go = () => { cup.i = i + 1; start(i + 1); }; return; }
+    d.nextLabel = '総合成績へ'; d.go = () => {
+      const T = d.rows.slice().sort((a, b) => b.tot - a.tot || (b.me ? 1 : 0) - (a.me ? 1 : 0)).map(r => ({ me: r.me, k: r.k, n: r.n, tot: r.tot, out: r.me ? '無名の影' : riv[r.k - 1].b })), place = T.findIndex(r => r.me) + 1, mine = cup.pt[0]; save.cup = Math.max(save.cup, mine); let note = place === 1 ? '五会場を制した、文句なしの優勝です。' : '総合優勝まで、あと' + (T[0].tot - mine) + '点。'; if (place === 1 && !save.own.includes('kin')) { save.own.push('kin'); note += '優勝者だけの金の襟巻を授かりました'; } store(); W.party = place === 1; W.view = 'win'; W.card = true; U.say('grand', 9); U.podium({ place, rows: T, note });
+    };
+  }
+  function ended(why) {
+    mode = 'over'; overT = why === 'time' ? 1.1 : 0.6; S.heat(0); if (why === 'fall') { W.splash(sim.p.x, 0); S.play('splash'); W.shake = 0.8; slow = 0.6; } else if (why === 'net') { S.play('drum', 0); W.dip = 1; W.shake = 0.4; slow = 0.7; } else S.play('stamp'); S.play('aww'); buzz([60, 40, 120]); U.say(why, 9); const sec = course.secs[Math.max(0, sim.sec)] || { key: 'tobi' };
+    const dist = Math.floor(sim.p.x), pct = course.endless ? 0 : clamp(Math.floor(sim.p.x / course.goal.x * 100), 0, 99), near = why !== 'time' && miss > 0.02 && miss < 3 ? `　あと${Math.max(0.1, miss).toFixed(1)}m` : '', d = { head: why === 'time' ? '時間切れ' : why === 'net' ? '安全網へ' : '落水', where: OBST[sec.key].n + (near || 'でここまで'), tip: Y.talk.TIP[why === 'time' ? 'time' : sec.key], pct, best, dojo: course.dojo, cp: !course.endless && !cup && !course.dojo && !!sim.cp };
+    if (near) pop(near.trim(), 'big'); save.zeni += zn; save.runs++; if (course.endless) { const day = String(U.today()); d.endless = true; d.dist = dist; d.rec = dist > save.end.best; save.end.best = Math.max(save.end.best, dist); save.end.d = save.end.day === day ? Math.max(save.end.d, dist) : dist; save.end.day = day; } else if (!prac && !course.dojo) save.prog[course.id] = Math.max(best, pct);
+    if (cup) { const c = { rows: result(), zeni: zn, head: d.head, note: `<b>${d.where}</b>途中記録として、進んだ距離で順位がつきます` }; c.place = c.rows.findIndex(r => r.me) + 1; cupRound(c); after = () => U.clear(c); overT = 1.4; } else after = () => U.out(d); store();
+  }
+  function cleared() {
+    mode = 'over'; overT = 1.9; slow = 0.55; S.heat(0); W.view = 'win'; W.party = true; W.nextW = 0; W.cheer = 1; S.play('bell'); S.play('clear'); S.play('cheer', 1.6); buzz([40, 60, 40, 60, 200]); U.flash('#fff', 0.5); const gn = [...W.nodes.values()].find(n => n.userData.ringBell); if (gn) gn.userData.ringBell(); save.runs++; const t = sim.time();
+    if (course.dojo) { save.zeni += zn; store(); U.say('good', 9); after = () => { W.card = true; U.clear({ m: 'keiko', head: '会得！', t, zeni: zn, fact: [course.id, Y.talk.FACT[course.id]], nextLabel: '道場へ', go: quit }); }; return; }
+    const id = course.id, i = course.idx, old = save.best[id], end = i === 4, rows = riv.length ? result() : null, place = rows ? rows.findIndex(r => r.me) + 1 : 0, m = prac ? 'keiko' : U.medal(i, t), recd = !prac && (!old || !old.t || t < old.t), diff = recd && old && old.t ? old.t - t : 0, rk = k => U.MED[k] ? U.MED[k][2] : 0; let z = zn + 5 + (place ? PT[place - 1] : 0), note = '';
+    if (!prac) { z += old && rk(old.m) >= rk(m) ? 2 : [0, 5, 10, 20][rk(m)]; save.best[id] = { t: recd ? +t.toFixed(3) : old.t, m: old && rk(old.m) > rk(m) ? old.m : m, p: Math.min(old && old.p || 9, place || 9) }; if (recd) U.ghosts.set(id, rec); } else if (!old) save.best[id] = { m: 'keiko' };
+    if (save.open < 5 && i + 1 >= save.open) { save.open = i + 2; note = `<b>新しい会場</b>「${STAGES[i + 1].n}」が開きました`; } else if (end && (!old || !old.t) && !prac) note = '<b>全会場を完走</b>「五番勝負」に出られるようになりました'; if (prac) note = '<b>稽古での完走</b>' + (note ? note.replace(/<[^>]*>/g, '') : '最初から落ちずに走ると、記録と段位がつきます'); save.zeni += z;
+    const ks = course.secs.map(q => q.key).filter(k => k !== 'goal'), fk = ks[save.runs % ks.length], d = { m: prac ? null : m, t, rec: recd, diff, zeni: z, note, rows, place, fact: [fk, Y.talk.FACT[fk]], head: '完走！', next: m === 'kai' || prac ? null : m === 'moku' ? ['皆伝', t - U.PAR[i][0]] : ['目録', t - U.PAR[i][1]], nextLabel: end ? '会場をえらぶ' : '次の会場へ', go: () => end ? quit() : start(i + 1) };
+    if (cup) cupRound(d); store(); U.say(place === 1 ? 'win' : 'clear', 9); after = () => { W.card = true; U.clear(d); };
+  }
+
+  /* ---- HUD ---- */
+  let gx = 0, gy = 0; const txt = (id, s) => { const e = $(id); if (e.textContent !== s) e.textContent = s; };
+  function ahead(t, r) { const p = sim.p; for (let i = sim.lo; i < sim.parts.length; i++) { const q = sim.parts[i], x = q.x0 !== undefined ? q.x0 : q.x; if (x > p.x + r) break; if (q.t === t && (q.x1 !== undefined ? q.x1 : q.x) > p.x) return i; } return -1; }
+  function hud(force) {
+    const p = sim.p, left = sim.left(), low = left < 10 && mode === 'play'; txt('tm', course.endless || low ? left.toFixed(1) : sim.time().toFixed(1)); $('clock').className = low ? 'low' : course.endless ? 'rest' : ''; txt('pen', low ? '残り' : sim.pen ? (sim.pen > 0 ? '＋' : '−') + Math.abs(sim.pen).toFixed(1) : ''); if (course.endless) txt('dist', String(Math.max(0, Math.floor(p.x)))); else $('dot').style.left = clamp(p.x / course.goal.x * 100, 0, 100) + '%'; if (force) { txt('posN', String(rank.n)); $('pos').className = ''; for (let i = 1; i < 4; i++) $('d' + i).className = 'mk m' + i; }
+    const k = $('ki'); k.className = p.used ? 'used' : p.ki >= 100 ? 'full' : ''; $('kiB').style.width = p.ki + '%'; hero.aura.visible = p.ki >= 100 && !p.used && !sim.over;
+    const g = $('gauge'), show = p.grip < 99 && !sim.over; g.className = show ? 'on' + (p.grip < 25 ? ' bad' : p.grip < 50 ? ' warn' : '') : ''; if (show || force) { const [x, y] = scr(1.2), tx = clamp(x + (W.tall ? 66 : 84), 40, W.w - 40); gx = force ? tx : gx + (tx - gx) * 0.3; gy = force ? y : gy + (y - gy) * 0.3; g.style.transform = `translate(${gx}px,${gy}px)`; $('gArc').style.strokeDashoffset = 150.8 * (1 - p.grip / 100); }
+    const ln = $('lean'); ln.className = p.mode === 'ride' && !sim.over && !save.set.one ? 'on' : ''; if (p.mode === 'ride') ln.children[0].style.left = 50 + clamp(p.a / 0.85, -1, 1) * 50 + '%';
+    /* 二つのボタンの役目。go: いま押す合図 nx: 次に出す手 off: はなす合図 */
+    let L = '走る', Q = '跳ぶ', go = '', nx = '', off = false, both = false; const m = p.mode, q = p.on >= 0 ? sim.parts[p.on] : null, d = p.on >= 0 ? sim.d[p.on] : null;
+    if (m === 'swing') { L = 'こぐ'; Q = 'はなす'; if (d.a > 0.42 && d.a < 0.9 && d.w > 0.4) go = 'r'; } else if (m === 'wall') { L = '押したまま'; Q = '蹴る'; if (q.x1 - p.x < 1.9) go = 'r'; }
+    else if (m === 'bamboo') { L = '左手'; Q = save.set.one ? 'のぼる' : '右手'; both = d.t !== 0; if (both) L = Q = 'つかむ'; else nx = p.side === 1 ? 'l' : 'r'; } else if (m === 'chime') { L = Q = '拍子'; if (Math.abs(p.ph - q.beat) < 0.15) go = 'lr'; } else if (m === 'kite') { L = '　'; Q = '上がる'; } else if (m === 'mortar') { L = '　'; Q = '三つ目で'; if (Math.abs(p.ph - q.fuse) < 0.13) go = 'r'; } else if (m === 'ride') L = '前へ'; else if (m === 'slide') { if (q.x1 - p.x < p.av * 0.17) go = 'r'; }
+    else if (m === 'ground') { if (q && q.t === 'yoyo' && d.v > 2.4) go = 'r'; const i = ahead('scan', 0); if (i >= 0) { const b = beamX(sim.parts[i], sim.t), s = sim.parts[i]; if (b !== null && b > p.x - 0.4 && b - p.x < s.v + (p.vx > 1 ? p.vx : 0)) { L = save.set.one ? '止まる' : 'はなす'; off = true; } else if (p.dash > 0) { L = '走れ'; go = 'l'; } } }
+    else if (m === 'air') { const i = ahead('target', 13); if (i >= 0 && !sim.d[i].hit) { Q = '投げる'; if (Math.abs(targetY(sim.parts[i], sim.t) - p.y - 1.15) < 0.6) go = 'r'; } else if (p.vy < 0) { const n = sim.findTop(p.x + p.vx * 0.1, p.y + 0.1, p.y + p.vy * 0.15); if (n >= 0 && sim.parts[n].t === 'drum') go = 'r'; } }
+    U.labels(L, Q); const zL = flip() ? zr : zl, zR = flip() ? zl : zr, st = (z, c) => { z.classList.toggle('go', go.includes(c)); z.classList.toggle('nx', nx === c && !save.set.one); z.classList.toggle('both', both); }; st(zL, 'l'); st(zR, 'r'); zL.classList.toggle('off', off); zR.classList.remove('off');
+  }
+
+  /* ---- 近くの仕掛けが出す音 ---- */
+  let doors = new Map(), hum = 0, scanT = 0;
+  function around(dt) {
+    const p = sim.p; hum -= dt; scanT -= dt; let near = 0; for (let i = sim.lo; i < sim.parts.length; i++) { const q = sim.parts[i], x = q.x0 !== undefined ? q.x0 : q.x; if (x > p.x + 12) break; if (q.t === 'lion' && Math.abs(q.x - p.x) < 11) { const s = lionShut(q, sim.t); if (doors.get(i) !== undefined && doors.get(i) !== s && s) S.play('door'); doors.set(i, s); } else if (q.t === 'yoyo' || q.t === 'target') near = Math.max(near, 1 - Math.abs(q.x - p.x) / 12); else if (q.t === 'scan' && scanT <= 0) { const b = beamX(q, sim.t); if (b !== null && b > p.x - 1 && b - p.x < 9) { scanT = 0.16; S.play('scan', 1 - Math.abs(b - p.x) / 9); } } }
+    if (near > 0 && hum <= 0) { hum = 0.42; S.play('drone', near); }
+  }
+
+  /* 片手用: 畳返しの前後で、このまま走ると次の足場を越えてしまうか */
+  let bounce = -1;
+  const nextSolid = i => { while (++i < sim.parts.length) if (/^(plat|poi|drum|yoyo|koi|mortar)$/.test(sim.parts[i].t)) return sim.parts[i]; return null; };
+  function over(p) {
+    const q = nextSolid(bounce); if (!q) return false; const e = q.x0 !== undefined ? q.x0 + 1.6 : q.x, up = Math.max(0, p.vy), top = p.y + up * up / 42, t = up / 21 + (p.vy < 0 ? (Math.sqrt(p.vy * p.vy + 54 * Math.max(0, p.y - q.y)) + p.vy) / 27 : Math.sqrt(2 * Math.max(0, top - q.y) / 27)); return p.x + p.vx * t > e;
+  }
+
+  /* ---- ループ ---- */
+  let lastT = 0, footP = 0, foot = 1, wind = 0;
+  const pose = (p, o) => Object.assign({ x: vis.x, y: vis.y, z: p.z, vx: p.vx, vy: p.vy, mode: p.mode, a: p.a, ph: p.ph, i: p.i, mt: p.mt, side: p.side, stun: p.stun }, o);
+  const cam = () => { const p = sim.p; return { x: vis.x, y: sim.over === 'fall' ? Math.max(1.2, vis.y) : vis.y, gy: p.gy, mode: p.mode === 'warp' ? 'ground' : p.mode, vx: p.vx, fly: p.noT > 1.2 }; };
+  function frame(now) { requestAnimationFrame(frame); const dt = Math.min(0.05, (now - lastT) / 1000 || 0.016); lastT = now; if (!document.hidden) step(dt); }
+  function step(dt) {
+    if (paused) { W.r.render(W.scene, W.cam); return; } const p = sim.p; U.tick(dt);
+    if (mode === 'title' || mode === 'intro') { vis.x = p.x; vis.y = p.y; W.stream(sim, p.x); hero.cheer = Math.max(0, (hero.cheer || 0) - dt); hero.set({ x: p.x, y: p.y, vx: 0, mode: 'ground', win: hero.cheer > 0 }, dt, W.t); simT += dt; W.camera({ x: p.x, y: p.y, gy: p.y, mode: 'ground' }, dt); W.tick(dt, sim, simT); return; }
+    if (mode === 'ready') {
+      readyT -= dt; const n = Math.ceil(readyT / 0.6); if (n !== beat && n >= 1 && n <= 3 && !quick) { beat = n; U.count('一二三'[n - 1]); S.play('count', n); } vis.x = p.x; vis.y = p.y; hero.set(pose(p, { mode: 'ground', vx: 0 }), dt, W.t); W.camera(cam(), dt); W.stream(sim, p.x); race(dt); W.tick(dt, sim, sim.t); hud(); if (readyT <= 0) { mode = 'play'; U.count('走れ', 'go'); S.play('count', 0); W.cheer = 1; S.play('cheer', 0.6); inp.re = inp.le = 0; } return;
+    }
+    if (hold) { if (inp.l || inp.le || script) { hold = false; $('coach').hidden = true; inp.re = 0; } else { inp.re = 0; vis.x = p.x; vis.y = p.y; hero.set(pose(p, { mode: 'ground', vx: 0 }), dt, W.t); W.camera(cam(), dt); race(dt); W.tick(dt, sim, sim.t); hud(); zl.classList.toggle('nx', !flip()); zr.classList.toggle('nx', flip()); return; } }
+    if (backT > 0) { backT -= dt; const n = Math.ceil(backT / 0.4); if (n !== beat && n >= 1) { beat = n; U.count('一二三'[n - 1]); S.play('count', n); } inp.re = inp.le = 0; if (backT <= 0) U.count(''); W.camera(cam(), dt); W.r.render(W.scene, W.cam); return; }
+    if (stop > 0) { stop -= dt; W.camera(cam(), dt); W.tick(dt * 0.1, sim, sim.t); return; } // ヒットストップ
+    if (mode === 'play') {
+      const left = sim.left(); S.heat(left < 10 ? 1 : clamp(p.x / course.end * 0.5 + (p.flow > 2 ? 0.3 : 0), 0, 0.8)); if (left < 10) { lowT -= dt; if (lowT <= 0) { lowT = left < 4 ? 0.25 : 0.5; S.play('low'); } if (!shown.low) { shown.low = 1; U.say('low', 2); } } if (p.grip < 28 && p.mode !== 'ground' && !gripSaid) { gripSaid = true; U.say('grip', 1); buzz([20, 60, 20]); } if (p.grip > 70) gripSaid = false; slow = 1; around(dt);
+      const s = course.secs[hintI]; if (s && p.x >= s.x - 9.5 && (p.mode === 'ground' || p.x >= s.x)) { hintI++; const n = save.seen[s.key] || 0; if ((n < 3 || prac || course.dojo) && !shown[s.key]) { shown[s.key] = 1; save.seen[s.key] = n + 1; U.hint(s.key); } }
+    }
+    acc += dt * slow; let n = 0; const one = save.set.one;
+    while (acc >= DT && n < 14) {
+      let l = inp.l, r = inp.r; if (mode !== 'play') l = r = false; else {
+        if (one && p.mode === 'bamboo') { if (inp.re && p.side === 1) { sim.pr = false; sim.pj = true; inp.re = 0; } l = true; } else if (one && p.mode === 'ride') l = p.a + p.av * 0.35 < 0.1; else if (one && p.mode === 'air' && bounce >= 0 && l) l = !over(p); // 片手では、手の入れかえと玉乗りのつりあいを自動にする
+        if (inp.le) { l = true; sim.pr = false; } if (inp.re) { r = true; sim.pj = false; } // 前の指が残っていても、新しく押したら必ず効く
+        if (script) { const s = script[Math.floor(sim.t / DT / 6 + 1e-6)]; l = !!(s && s[0]); r = !!(s && s[1]); }
+      }
+      px = p.x; py = p.y; sim.step(l, r); inp.le = inp.re = 0; acc -= DT; n++;
+      if (p.mode === 'air' && p.vy < 0 && !sim.over) { for (let i = sim.lo; i < sim.parts.length; i++) { const q = sim.parts[i], e = q.x0 !== undefined ? q.x0 : q.x - (q.r || 0); if (e <= p.x || !/^(plat|poi|drum|yoyo|koi|mortar|bridge)$/.test(q.t)) continue; if (py >= q.y && p.y < q.y) miss = e - p.x - 0.24; break; } }
+      if (sim.ev.length) for (const e of sim.ev.splice(0)) event(e); if (stop > 0) break;
+    }
+    if (n >= 14) acc = 0; const u = clamp(acc / DT, 0, 1), far = Math.abs(p.x - px) > 1 || Math.abs(p.y - py) > 1; vis.x = far ? p.x : px + (p.x - px) * u; vis.y = far ? p.y : py + (p.y - py) * u; if (sim.over === 'net' && W.netY !== null) vis.y = Math.max(vis.y, W.netY + 0.1);
+    if (mode === 'play' && !course.endless) while (rec.length <= sim.t * HZ) rec.push([+p.x.toFixed(2), +p.y.toFixed(2), p.mode, +(p.mode === 'swing' ? sim.d[p.on].a : p.a).toFixed(2), p.side === 1 || p.i % 2 ? 1 : 0]);
+    if ((p.mode === 'ground' || p.mode === 'wall') && Math.abs(p.vx) > 2 && !sim.over) { footP += Math.abs(p.vx) * dt; if (footP > 1.45) { footP = 0; foot = -foot; if (p.mode === 'wall') { S.play('wall', foot); dust(p.x, p.y + 0.3, 2); } else S.play('step'); } }
+    if (p.mode === 'slide' || (p.mode === 'air' && Math.abs(p.vx) > 9.4) || (p.mode === 'ground' && p.vx > 9)) { wind -= dt; if (wind <= 0) { wind = 0.04; W.spark(p.x - 0.4, p.y + 0.5, (Math.random() - 0.5) * 0.8, 1, '#fff', { v: 0.6, g: 0, l: 0.4, s: 0.2 }); } }
+    if (p.mode === 'air' && p.noT > 1.2) W.spark(p.x, p.y + 0.6, 0, 1, ['#fff', '#cfd7e8'], { v: 1, g: 0, l: 0.7, s: 0.6 });
+    const i0 = p.mode === 'ground' ? ahead('scan', 0) : -1; hero.set(pose(p, { win: sim.over === 'clear', out: sim.over === 'fall' || sim.over === 'net', brake: p.mode === 'ground' && !inp.l && !script && p.vx > 2, hide: i0 >= 0 && Math.abs(p.vx) < 1 && p.x > sim.parts[i0].x0, a: p.mode === 'swing' ? sim.d[p.on].a : p.a, hold: inp.l && inp.r, fly: p.mode === 'air' && p.noT > 1.2 && p.vy > -6 ? 1 : 0 }), dt * (sim.over ? slow : 1), W.t); hero.root.visible = sim.over !== 'fall' || sim.p.y > -1.2 || sim.outT < 0.2;
+    stars.forEach((m, i) => { const s = sim.shots[i]; m.visible = !!s; if (s) { m.position.set(s.x, s.y, 0.1); m.rotation.z = -W.t * 40; } });
+    race(dt); if (gdata && gdata.length) { const P = R.at({ f: gdata }, sim.t); P.z = P.mode === 'wall' ? -1.02 : -0.3; P.out = P.win = false; ghost.root.visible = !sim.over && !P.end && Math.abs(P.x - p.x) > 0.8 && Math.abs(P.x - p.x) < 34; if (ghost.root.visible) ghost.set(P, dt, W.t); $('gdot').style.left = clamp(P.x / course.goal.x * 100, 0, 100) + '%'; }
+    W.stream(sim, p.x); W.camera(cam(), dt); W.tick(dt, sim, sim.t); hud();
+    if (mode === 'over' && after) { overT -= dt; if (sim.over === 'clear' && overT < 1.1) slow = 1; if (overT <= 0) { const f = after; after = null; $('hud').hidden = true; U.count(''); f(); } }
+  }
+
+  /* ---- 起動 ---- */
+  /* 初めて出る仕掛けで画面が止まらないよう、全種類の材質を先に用意しておく */
+  function warm() { const g = A.Gp(W.scene), seen = {}; for (let i = 0; i < 5; i++) for (const q of stage(i).parts) if (!seen[q.t] && A.MAKE[q.t]) { seen[q.t] = 1; g.add(A.MAKE[q.t](q, 'unga')); } for (const k of ['unga', 'okujo', 'kojo', 'keikoku', 'dome', 'tatami', 'hazard']) W.r.initTexture(A.TX[k]()); shades.concat(ghost).forEach(h => { h.root.visible = true; }); stars[0].visible = true; W.r.compile(W.scene, W.cam); g.traverse(o => { const m = o.material && o.material.map; if (m) W.r.initTexture(m); }); hideAll(); W.drop(g); }
+  function boot() { makeHero(); W.load(stage(last())); try { warm(); } catch (e) { console.warn(e); } U.apply(); title(); requestAnimationFrame(frame); }
+  const F = document.fonts, wait = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]), glyph = '影跳疾走無音見切終点中継的当橋一番秒＋−½影をえらぶ';
+  const css = new Promise(r => { const l = document.querySelector('link[href*="googleapis"]'); if (!l || l.media === 'all') return r(); l.addEventListener('load', r); l.addEventListener('error', r); setTimeout(r, 1800); });
+  css.then(() => F && F.load ? wait(Promise.all([F.load('40px "Dela Gothic One"', glyph), F.load('800 40px "Saira Condensed"', '27')]), 2600) : 0).catch(() => 0).then(boot);
+  Y.debug = { get sim() { return sim; }, W, step, get mode() { return mode; }, get riv() { return riv; }, get cup() { return cup; }, get hero() { return hero; }, start(i, s) { save.open = 5; cup = null; start(i); ready(true); script = s || null; }, dojo, inp, setScript(s) { script = s; }, get paused() { return paused; }, setup(c, at) { prac = !!at; setup(c, at); ready(true); } };
+})(window);
