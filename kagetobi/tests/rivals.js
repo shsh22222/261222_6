@@ -4,7 +4,7 @@ const path = require('path'), fs = require('fs'); require(path.join(__dirname, '
 const C = globalThis.YOI.course, { play } = require('./human.js'), MODES = 'ground,air,swing,chime,bamboo,kite,ride,slide,mortar,climb,bitten,wall,warp'.split(','), HZ = 10, tmp = n => path.join(__dirname, `.rec${n}.json`);
 function record(c, seed, sig, lazy) {
   const F = []; const snap = s => { const p = s.p, a = p.mode === 'swing' ? s.d[p.on].a : p.a; F.push([p.x, p.y, MODES.indexOf(p.mode), a, (p.side === 1 || p.i % 2) ? 1 : 0]); };
-  const s = play(c, seed, sig, { lazy, bonus: seed % 3 === 0, rec: s => { while (F.length <= s.t * HZ) snap(s); } }); snap(s); return { s, F };
+  const s = play(c, seed, sig, { lazy, rec: s => { while (F.length <= s.t * HZ) snap(s); } }); snap(s); return { s, F };
 }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function pack(F) { const b = Buffer.alloc(F.length * 4); let x = F[0][0], y = F[0][1]; F.forEach((f, i) => { const dx = clamp(Math.round((f[0] - x) / 0.012), -100, 155), dy = clamp(Math.round((f[1] - y) / 0.018), -127, 127); x += dx * 0.012; y += dy * 0.018; b[i * 4] = dx + 100; b[i * 4 + 1] = dy + 128; b[i * 4 + 2] = f[2] * 2 + f[4]; b[i * 4 + 3] = clamp(Math.round(f[3] * 80), -127, 127) + 128; }); return b.toString('base64'); }

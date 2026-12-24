@@ -1,7 +1,7 @@
 /* カゲトビ: 進行。入力 → 物理 → 演出 をつなぐ */
 (function (root) {
   'use strict';
-  const Y = root.YOI, T3 = root.THREE, { Sim, DT, clamp, lionShut, beamX, targetY } = Y.sim, { stage, endless, sample, honsen, rng, STAGES, OBST } = Y.course, G = Y.gym, { Hero } = Y.hero, S = Y.sound, U = Y.ui, R = Y.rivals, A = Y.art, { $, save, store } = U;
+  const Y = root.YOI, T3 = root.THREE, { Sim, DT, clamp, lionShut, beamX, } = Y.sim, { stage, endless, sample, honsen, rng, STAGES, OBST } = Y.course, G = Y.gym, { Hero } = Y.hero, S = Y.sound, U = Y.ui, R = Y.rivals, A = Y.art, { $, save, store } = U;
   const W = new Y.world.World($('c')), HZ = 10, PT = [10, 6, 4, 2], LANE = [-0.55, -0.9, -1.2];
   let sim = null, hero = null, ghost = null, gdata = null, rec = null, mode = 'title', course = null, idx = 0, from = null, prac = false, cup = null, riv = [], acc = 0, slow = 1, stop = 0, paused = false, backT = 0, readyT = 0, quick = false, overT = 0, beat = 0, zn = 0, best = 0, lowT = 0, gripSaid = false, script = null, simT = 0, hintI = 0, shown = {}, after = null, miss = 0, rank = { n: 4, w: 4, t: 0, say: 0 }, px = 0, py = 0;
   const inp = { l: false, r: false, le: 0, re: 0 }, v3 = new T3.Vector3(), vis = { x: 0, y: 0 };
@@ -37,9 +37,8 @@
 
   /* ---- 場面の切り替え ---- */
   const shades = [1, 2, 3].map(i => { const h = new Hero(null, R.COL[i]); h.root.visible = false; W.scene.add(h.root); return h; });
-  const stars = Array.from({ length: 4 }, () => { const m = A.M(A.geo('shu', A.starGeo), A.lit('#f7f5ea'), 0, 0, 0.1, W.scene); m.visible = false; m.scale.setScalar(1.5); return m; });
   function makeHero() { for (const h of [hero, ghost]) if (h) { W.scene.remove(h.root); h.dispose(); } hero = new Hero(save.look); ghost = new Hero(null, R.COL[0]); ghost.root.visible = false; W.scene.add(hero.root, ghost.root); }
-  const hideAll = () => { ghost.root.visible = false; shades.forEach(h => { h.root.visible = false; }); stars.forEach(m => { m.visible = false; }); };
+  const hideAll = () => { ghost.root.visible = false; shades.forEach(h => { h.root.visible = false; }); };
   function demo(th) { course = stage(th); W.load(course); sim = new Sim(course, { x: 5, y: course.start.y }); riv = []; hideAll(); W.party = false; W.view = 'title'; W.stream(sim, 5); W.camera({ x: 5, y: course.start.y, gy: course.start.y, mode: 'ground' }, 0, true); hero.root.visible = true; hero.aura.visible = false; $('hud').hidden = true; mode = 'title'; paused = false; U.clearHud(); U.count(''); S.music('title'); S.heat(0); }
   const last = () => clamp(save.open - 1, 0, 4);
   function title() { cup = null; if (mode !== 'title' || W.view !== 'title') demo(last()); U.title(); }
@@ -115,8 +114,6 @@
       case 'pump': S.play('reel'); break;
       case 'letgo': S.play('letgo', a ? 1 : 0); if (a > 1) { buzz(20); nice('無音', 0.03); } else if (a) pop('よし', ''); break;
       case 'kick': S.play('jump'); S.play('wall', 1); dust(x, y + 0.4, 10); W.ring(x, y + 0.5, -1.2, '#f2622b', a ? 2.6 : 1.4); if (a) { buzz(24); nice('無音', 0.035); } break;
-      case 'throw': S.play('shuri'); hero.throwing(); break;
-      case 'hit': { const [sx, sy] = [q.x, q.y]; S.play('stick'); buzz(24); stop = 0.05; W.spark(sx, sy, 0.4, 20, ['#f2622b', '#fff', '#17203a'], { v: 6, l: 0.6, s: 0.26 }); W.ring(sx, sy, 0.4, '#f2622b', 3); if (a.best) nice('打剣'); else pop('命中', 'good'); if (!a.open) pop('−0.5秒', '', 3.1); W.cheer = 1; U.say('hit', 1); break; }
       case 'chime': { S.play('chime', a); const n = [...W.nodes.values()].find(g => g.userData.ring && Math.abs(sim.parts[g.userData.i].x0 - x) < 40 && x > sim.parts[g.userData.i].x0 - 3 && x < sim.parts[g.userData.i].x1 + 3); if (n) n.userData.ring(a.i); W.spark(x, y + 2, 0.3, a.best ? 12 : 5, ['#fff', '#cbd47c', '#c4eef8'], { v: 3, g: 2, l: 0.6, s: 0.2 }); buzz(10); if (a.best) pop(a.combo > 1 ? a.combo + '拍' : 'ぴたり', '', 2.9); break; }
       case 'clank': S.play('clank'); pop(a ? '遅い' : '早い', 'bad'); buzz(60); U.say('clank', 0); break;
       case 'climb': if (p.mode === 'rope') { S.play('pull', { k: p.eff, r: p.kick, n: Math.floor((p.y - (course.tower !== undefined && inTower(p) ? course.tower : sim.parts[p.on].y0)) / 1.5) }); if (p.kick) { pop('ぐいっ', 'good', 2.6); buzz(14); } } else S.play('climb', a); break; case 'full': S.play('full'); buzz(12); break; case 'slipstep': S.play('slipstep'); pop(a ? '早い' : p.mode === 'quad' ? '逆の足' : '逆の手', 'bad'); break;
@@ -135,7 +132,7 @@
       case 'hidden': S.play('stick'); if (a) nice('隠形'); else pop('隠れた', 'good'); U.say('hidden', 0); break;
       case 'dash': S.play('dash'); W.ring(x, y + 0.9, 0, '#fff', 2.4); dust(x, y, 12); break;
       case 'bite': S.play('door'); S.play('bite'); hurt('はさまれた', 'bite', 0.7, [50, 40, 50]); break; case 'spit': S.play('spit'); break;
-      case 'bonk': case 'pop': S.play(q.e); W.spark(x, y + 1, 0, 18, ['#fff', '#17203a'], { v: 6, l: 0.5, s: 0.3 }); hurt(q.e === 'bonk' ? '丸太に当たった' : '車剣に当たった', q.e, 0.8); break;
+      case 'bonk': case 'pop': S.play(q.e); W.spark(x, y + 1, 0, 18, ['#fff', '#17203a'], { v: 6, l: 0.5, s: 0.3 }); hurt(q.e === 'bonk' ? '丸太に当たった' : '玉に当たった', q.e, 0.8); break;
       case 'smoke': S.play('smoke'); W.spark(x, y + 1, 0, 22, ['#4f5a7c', '#f7f5ea'], { v: 5, g: 0, l: 0.8, s: 0.6 }); hurt('煙に巻かれた', 'smoke', 0.6, 60); break;
       case 'fuse': S.play('tick', 0); break; case 'tick': S.play('tick', a); buzz(12); break;
       case 'launch': case 'launchUp': S.play('launch', a); W.shake = 1; buzz([20, 20, 80]); W.spark(x, y, 0, 50, ['#fff', '#cfd7e8', '#f2622b'], { v: 9, vy: 5, l: 1, s: 0.5 }); W.ring(x, y + 0.2, 0, '#fff', 6, true); hero.spin = 0; if (a) nice('無音', 0.05); break;
@@ -224,14 +221,14 @@
     else if (m === 'cliff' || m === 'fbar' || (m === 'pipe' && p.i)) { L = '　'; Q = '飛ぶ'; if (G.swGo(p.mt, m === 'cliff' ? 1.15 : m === 'fbar' ? 1 : 1.05) && p.want <= 0) go = 'r'; } else if (m === 'pipe') { L = 'すべる'; Q = '　'; }
     else if (m === 'btn') { L = '　'; Q = '押せ！'; go = 'r'; }
     else if (m === 'ground') { if (q && q.t === 'yoyo' && d.v > 2.4) go = 'r'; const i = ahead('scan', 0); if (i >= 0) { const b = beamX(sim.parts[i], sim.t), s = sim.parts[i]; if (b !== null && b > p.x - 0.4 && b - p.x < s.v + (p.vx > 1 ? p.vx : 0)) { L = save.set.one ? '止まる' : 'はなす'; off = true; } else if (p.dash > 0) { L = '走れ'; go = 'l'; } } }
-    else if (m === 'air') { const i = ahead('target', 13); if (i >= 0 && !sim.d[i].hit) { Q = '投げる'; if (Math.abs(targetY(sim.parts[i], sim.t) - p.y - 1.15) < 0.6) go = 'r'; } else if (p.vy < 0) { const n = sim.findTop(p.x + p.vx * 0.1, p.y + 0.1, p.y + p.vy * 0.15); if (n >= 0 && sim.parts[n].t === 'drum') go = 'r'; } }
+    else if (m === 'air') { if (p.vy < 0) { const n = sim.findTop(p.x + p.vx * 0.1, p.y + 0.1, p.y + p.vy * 0.15); if (n >= 0 && sim.parts[n].t === 'drum') go = 'r'; } }
     if (sim.over) { go = nx = ''; both = rel = false; fill = 0; if (isHon()) L = Q = '　'; } if (save.set.one) go = go.replace('l', ''); U.labels(L, Q); const zL = flip() ? zr : zl, zR = flip() ? zl : zr, st = (z, c) => { z.classList.toggle('go', go.includes(c)); z.classList.toggle('nx', nx === c && !save.set.one); z.classList.toggle('both', both && !(save.set.one && c === 'l')); }; st(zL, 'l'); st(zR, 'r'); zL.classList.toggle('off', off); zR.classList.remove('off'); zR.classList.toggle('rel', rel); zR.classList.toggle('fill', fill > 0 && !rel); zR.style.setProperty('--c', fill);
   }
 
   /* ---- 近くの仕掛けが出す音 ---- */
   let doors = new Map(), hum = 0, scanT = 0;
   function around(dt) {
-    const p = sim.p; hum -= dt; scanT -= dt; let near = 0; for (let i = sim.lo; i < sim.parts.length; i++) { const q = sim.parts[i], x = q.x0 !== undefined ? q.x0 : q.x; if (x > p.x + 12) break; if (q.t === 'lion' && Math.abs(q.x - p.x) < 11) { const s = lionShut(q, sim.t); if (doors.get(i) !== undefined && doors.get(i) !== s && s) S.play('door'); doors.set(i, s); } else if (q.t === 'yoyo' || q.t === 'target') near = Math.max(near, 1 - Math.abs(q.x - p.x) / 12); else if (q.t === 'scan' && scanT <= 0) { const b = beamX(q, sim.t); if (b !== null && b > p.x - 1 && b - p.x < 9) { scanT = 0.16; S.play('scan', 1 - Math.abs(b - p.x) / 9); } } }
+    const p = sim.p; hum -= dt; scanT -= dt; let near = 0; for (let i = sim.lo; i < sim.parts.length; i++) { const q = sim.parts[i], x = q.x0 !== undefined ? q.x0 : q.x; if (x > p.x + 12) break; if (q.t === 'lion' && Math.abs(q.x - p.x) < 11) { const s = lionShut(q, sim.t); if (doors.get(i) !== undefined && doors.get(i) !== s && s) S.play('door'); doors.set(i, s); } else if (q.t === 'yoyo') near = Math.max(near, 1 - Math.abs(q.x - p.x) / 12); else if (q.t === 'scan' && scanT <= 0) { const b = beamX(q, sim.t); if (b !== null && b > p.x - 1 && b - p.x < 9) { scanT = 0.16; S.play('scan', 1 - Math.abs(b - p.x) / 9); } } }
     if (near > 0 && hum <= 0) { hum = 0.42; S.play('drone', near); }
   }
 
@@ -268,7 +265,7 @@
         if (script) { const s = script[Math.floor(sim.t / DT / (script.n || 6) + 1e-3)]; l = !!(s && s[0]); r = !!(s && s[1]); }
       }
       px = p.x; py = p.y; sim.step(l, r); inp.le = inp.re = 0; acc -= DT; n++;
-      if (p.mode === 'air' && p.vy < 0 && !sim.over) { for (let i = sim.lo; i < sim.parts.length; i++) { const q = sim.parts[i], e = q.x0 !== undefined ? q.x0 : q.x - (q.r || 0); if (e <= p.x || !/^(plat|poi|drum|yoyo|koi|mortar|bridge)$/.test(q.t)) continue; if (py >= q.y && p.y < q.y) miss = e - p.x - 0.24; break; } }
+      if (p.mode === 'air' && p.vy < 0 && !sim.over) { for (let i = sim.lo; i < sim.parts.length; i++) { const q = sim.parts[i], e = q.x0 !== undefined ? q.x0 : q.x - (q.r || 0); if (e <= p.x || !/^(plat|poi|drum|yoyo|koi|mortar)$/.test(q.t)) continue; if (py >= q.y && p.y < q.y) miss = e - p.x - 0.24; break; } }
       if (sim.ev.length) for (const e of sim.ev.splice(0)) event(e); if (stop > 0) break;
     }
     if (n >= 14) acc = 0; const u = clamp(acc / DT, 0, 1), far = Math.abs(p.x - px) > 1 || Math.abs(p.y - py) > 1; vis.x = far ? p.x : px + (p.x - px) * u; vis.y = far ? p.y : py + (p.y - py) * u; if (sim.over === 'net' && W.netY !== null) vis.y = Math.max(vis.y, W.netY + 0.1);
@@ -277,7 +274,6 @@
     if (p.mode === 'slide' || (p.mode === 'air' && Math.abs(p.vx) > 9.4) || (p.mode === 'ground' && p.vx > 9)) { wind -= dt; if (wind <= 0) { wind = 0.04; W.spark(p.x - 0.4, p.y + 0.5, (Math.random() - 0.5) * 0.8, 1, '#fff', { v: 0.6, g: 0, l: 0.4, s: 0.2 }); } }
     if (p.mode === 'air' && p.noT > 1.2) W.spark(p.x, p.y + 0.6, 0, 1, ['#fff', '#cfd7e8'], { v: 1, g: 0, l: 0.7, s: 0.6 });
     const i0 = p.mode === 'ground' ? ahead('scan', 0) : -1; hero.set(pose(p, { win: sim.over === 'clear', out: sim.over === 'fall' || sim.over === 'net', brake: p.mode === 'ground' && !inp.l && !script && p.vx > 2, hide: i0 >= 0 && Math.abs(p.vx) < 1 && p.x > sim.parts[i0].x0, a: p.mode === 'swing' ? sim.d[p.on].a : p.a, hold: inp.l && inp.r, fly: p.mode === 'air' && p.noT > 1.2 && p.vy > -6 ? 1 : 0 }), dt * (sim.over ? slow : 1), W.t); hero.root.visible = sim.over !== 'fall' || sim.p.y > -1.2 || sim.outT < 0.2;
-    stars.forEach((m, i) => { const s = sim.shots[i]; m.visible = !!s; if (s) { m.position.set(s.x, s.y, 0.1); m.rotation.z = -W.t * 40; } });
     race(dt); if (gdata && gdata.length) { const P = R.at({ f: gdata }, sim.t); P.z = P.mode === 'wall' ? -1.02 : -0.3; P.out = P.win = false; ghost.root.visible = !sim.over && !P.end && Math.abs(P.x - p.x) > 0.8 && Math.abs(P.x - p.x) < 34; if (ghost.root.visible) ghost.set(P, dt, W.t); $('gdot').style.left = clamp(P.x / course.goal.x * 100, 0, 100) + '%'; }
     W.stream(sim, p.x); W.camera(cam(), dt); W.tick(dt, sim, sim.t); hud();
     if (mode === 'over' && after) { overT -= dt; if (sim.over === 'clear' && overT < 1.1) slow = 1; if (overT <= 0) { const f = after; after = null; $('hud').hidden = true; U.count(''); f(); } }
@@ -285,7 +281,7 @@
 
   /* ---- 起動 ---- */
   /* 初めて出る仕掛けで画面が止まらないよう、全種類の材質を先に用意しておく */
-  function warm() { const g = A.Gp(W.scene), seen = {}; for (let i = 0; i < 13; i++) for (const q of (i < 5 ? stage(i) : honsen(i - 5)).parts) if (!seen[q.t] && A.MAKE[q.t]) { seen[q.t] = 1; g.add(A.MAKE[q.t](q, 'unga')); } for (const k of ['unga', 'okujo', 'kojo', 'keikoku', 'dome', 'hon1', 'hon2', 'hon3', 'hon4', 'hon5', 'hon6', 'hon7', 'hon8', 'tatami', 'hazard']) W.r.initTexture(A.TX[k]()); shades.concat(ghost).forEach(h => { h.root.visible = true; }); stars[0].visible = true; W.r.compile(W.scene, W.cam); g.traverse(o => { const m = o.material && o.material.map; if (m) W.r.initTexture(m); }); hideAll(); W.drop(g); }
+  function warm() { const g = A.Gp(W.scene), seen = {}; for (let i = 0; i < 13; i++) for (const q of (i < 5 ? stage(i) : honsen(i - 5)).parts) if (!seen[q.t] && A.MAKE[q.t]) { seen[q.t] = 1; g.add(A.MAKE[q.t](q, 'unga')); } for (const k of ['unga', 'okujo', 'kojo', 'keikoku', 'dome', 'hon1', 'hon2', 'hon3', 'hon4', 'hon5', 'hon6', 'hon7', 'hon8', 'tatami', 'hazard']) W.r.initTexture(A.TX[k]()); shades.concat(ghost).forEach(h => { h.root.visible = true; }); W.r.compile(W.scene, W.cam); g.traverse(o => { const m = o.material && o.material.map; if (m) W.r.initTexture(m); }); hideAll(); W.drop(g); }
   function boot() { makeHero(); W.load(stage(last())); try { warm(); } catch (e) { console.warn(e); } U.apply(); title(); requestAnimationFrame(frame); }
   const F = document.fonts, wait = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]), glyph = '怪力不動指先静心耐久登頂心押残タイム反押せ影跳疾走無音見切終点中継的当橋一番秒＋−½影をえらぶ';
   const css = new Promise(r => { const l = document.querySelector('link[href*="googleapis"]'); if (!l || l.media === 'all') return r(); l.addEventListener('load', r); l.addEventListener('error', r); setTimeout(r, 1800); });

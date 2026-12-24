@@ -42,7 +42,7 @@
   class Hero {
     /* look: {scarf, suit}。shade に色を渡すと、相手の「影」(4回の描画で済む簡略版)になる */
     constructor(look, shade) {
-      const g = this.root = Gp(), rig = this.rig = Gp(g); this.shade = shade; this.phase = 0; this.spin = 0; this.airT = 9; this.thrT = 0; this.rollT = 0; this.squash = 0; this.rx = 0; this.winT = 0; this.fr = V(0, 0, 0);
+      const g = this.root = Gp(), rig = this.rig = Gp(g); this.shade = shade; this.phase = 0; this.spin = 0; this.airT = 9; this.rollT = 0; this.squash = 0; this.rx = 0; this.winT = 0; this.fr = V(0, 0, 0);
       const sc = SCARF.find(q => q.id === (look && look.scarf)) || SCARF[0], su = SUIT.find(q => q.id === (look && look.suit)) || SUIT[0]; this.body = Gp(rig); this.chest = Gp(this.body); this.head = Gp(this.body); this.limb = [];
       if (shade) {
         const m = new T3.MeshBasicMaterial({ color: shade, transparent: true, opacity: 0.5 }), sm = new T3.MeshBasicMaterial({ color: shade, transparent: true, opacity: 0.85, side: 2 }); this.own = [m, sm]; const sock = p => { const o = new T3.Object3D(); p.add(o); return o; };
@@ -67,7 +67,6 @@
     dark(on) { if (this.shins) this.shins.forEach(m => { m.material = mat(on ? '#6d7aa8' : '#17203a'); }); } // 暗い会場では、脚を明るくする
     land(v) { this.squash = clamp(v / 14, 0.25, 1); }
     roll() { this.rollT = 0.36; this.spin = 0; this.squash = 0; }
-    throwing() { this.thrT = 0.3; }
     set(s, dt, t) {
       const [aL, lL, aR, lR] = this.T, m = s.mode, v = s.vx || 0, sp = Math.abs(v); let k = 18, kl = 0, hip = 0.74, lean = 0, head = 0, rot = 0, rx = 0, still = false, piv = -1, ox = 0, yaw = 0, roll = 0;
       const legs = (x1, y1, x2, y2) => { lL.set(x1, y1, -0.12); lR.set(x2, y2, 0.12); }, arms = (x1, y1, x2, y2, z) => { aL.set(x1, y1, -(z || 0.3)); aR.set(x2, y2, z || 0.3); }, feet = (x1, h1, x2, h2, z) => { foot(lL, hip, lean, x1, h1, -(z || 0.14)); foot(lR, hip, lean, x2, h2, z || 0.14); };
@@ -121,7 +120,6 @@
       else if (m === 'mortar') { hip = 0.42 + S(t * 40) * 0.01; lean = 0.6; head = -0.4; aL.set(0.3, 0.2, -0.2); aR.set(0.3, 0.2, 0.2); feet(-0.18, 0, 0.18, 0, 0.13); }
       else if (m === 'bitten') { arms(S(t * 30) * 0.3 + 0.2, 0.3, C(t * 28) * 0.3 + 0.2, 0.3, 0.4); legs(S(t * 24) * 0.3, -0.6, C(t * 24) * 0.3, -0.6); hip = 0.8; lean = 0.1; }
       if (/^(rope|spider|cliff|fbar|pipe|salmon|chime)$/.test(m) && s.grip < 45) { const w = (45 - s.grip) / 45; roll += S(t * 38) * 0.06 * w; head += 0.4 * w; }
-      if (this.thrT > 0) { this.thrT -= dt; const u = 1 - clamp(this.thrT / 0.3, 0, 1), f = 1.15 - 2.1 * Math.pow(1 - u, 3); aR.set(0.6 * C(f), 0.46, 0.235 + 0.56 * S(f)); aL.set(-0.1, 0.2, -0.4); k = 60; }
       this.squash = Math.max(0, this.squash - dt * 5);
       if (this.rollT > 0 && m === 'ground') this.spin = -2 * PI * (1 - this.rollT / 0.36); else if (!fly && !s.out && m !== 'warp' && this.spin) { const goal = this.spin < 0 ? Math.floor(this.spin / (2 * PI) + 0.001) * 2 * PI : 0; this.spin += clamp(goal - this.spin, -dt * 20, dt * 20); if (Math.abs(goal - this.spin) < 0.01) this.spin = 0; } // 回りきってから立つ
       const c = this.cur, f = 1 - Math.exp(-k * dt), fl = kl ? 1 - Math.exp(-kl * dt) : f, f2 = 1 - Math.exp(-Math.min(k, 30) * dt); c.hip += (hip - c.hip) * f; c.lean += (lean - c.lean) * f2; c.head += (head - c.head) * f2; this.rot = (this.rot || 0) + (rot - (this.rot || 0)) * f2; this.rx += (rx - this.rx) * f2;

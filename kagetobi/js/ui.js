@@ -5,7 +5,8 @@
   const KEY = 'kagetobi1', def = { best: {}, open: 1, zeni: 0, own: ['kaki', 'ai'], look: { scarf: 'kaki', suit: 'ai' }, hon: { runs: 0, win: 0, open: 1, deep: 0, last: -1, best: {}, pct: [] }, cup: 0, runs: 0, end: { best: 0, day: '', d: 0 }, seen: {}, prog: {}, set: { bgm: true, sfx: true, voice: false, vib: true, ghost: false, swap: false, one: false, calm: false } };
   let save; try { const s = JSON.parse(localStorage.getItem(KEY)); save = Object.assign({}, def, s); for (const k of ['set', 'look', 'end', 'prog', 'seen', 'best', 'hon']) save[k] = Object.assign({}, def[k], s && s[k]); } catch (e) { save = JSON.parse(JSON.stringify(def)); }
   const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* 保存できない環境でも遊べる */ } };
-  const ghosts = { get(id) { try { return JSON.parse(localStorage.getItem(KEY + 'g' + id)); } catch (e) { return null; } }, set(id, g) { try { localStorage.setItem(KEY + 'g' + id, JSON.stringify(g)); } catch (e) { /* 容量不足 */ } } };
+  const GK = id => KEY + 'g' + id + (/k[25]/.test(id) ? 'b' : ''), ghosts = { // 二・五の会場は道が変わったので、古い走りは読まない
+    get(id) { try { return JSON.parse(localStorage.getItem(GK(id))); } catch (e) { return null; } }, set(id, g) { try { localStorage.setItem(GK(id), JSON.stringify(g)); } catch (e) { /* 容量不足 */ } } };
   /* 段位の基準(秒)。武芸の免状にならって 切紙 → 目録 → 皆伝 */
   const PAR = [[33.5, 41], [37, 45], [39, 48], [37.5, 46], [47, 58]], MED = { kai: ['皆伝', 'kai', 3], moku: ['目録', 'moku', 2], kiri: ['切紙', 'kiri', 1], keiko: ['稽古', 'keiko', 0] };
   const medal = (i, t) => t <= PAR[i][0] ? 'kai' : t <= PAR[i][1] ? 'moku' : 'kiri';

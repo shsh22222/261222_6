@@ -29,10 +29,9 @@
   const koiSlope = (q, x) => (koiY(q, x + 0.05) - koiY(q, x - 0.05)) / 0.1;
 
   /* 走査光: 出口側から選手へ向かって床をなめる。休みの間は null */
-  const targetY = (q, t) => q.y + (q.A || 0) * Math.sin((t / (q.T || 1) + (q.ph || 0)) * Math.PI * 2);
   const beamX = (q, t) => { const a = mod1(t / q.T + q.ph) * q.T, x = q.x1 - q.v * a; return x > q.x0 - 1 ? x : null; };
 
-  const SOLID = { bridge: 1, plat: 1, poi: 1, drum: 1, yoyo: 1, koi: 1, daruma: 1, mortar: 1 };
+  const SOLID = { plat: 1, poi: 1, drum: 1, yoyo: 1, koi: 1, daruma: 1, mortar: 1 };
   function initDyn(q) {
     switch (q.t) {
       case 'poi': return { c: 0, gone: 0 };
@@ -42,8 +41,6 @@
       case 'swing': return { a: q.a0 || 0, w: 0, held: 0 };
       case 'bamboo': return { g: 0, t: 0 };
       case 'mortar': return { used: 0 };
-      case 'target': return { hit: 0, t: 0 };
-      case 'bridge': return { len: 0, on: 0 };
       case 'star': case 'gate': case 'cp': case 'kite': return { got: 0 };
     }
     return Y.gym ? Y.gym.initX(q) : null;
@@ -52,14 +49,14 @@
   class Sim {
     constructor(course, from) {
       this.c = course; this.parts = course.parts; this.t = 0; this.limit = course.limit; this.ev = [];
-      this.d = this.parts.map(initDyn); this.over = null; this.outT = 0; this.stars = 0; this.sec = -1; this.cp = null; this.pr = this.pj = false; this.lo = 0; this.pen = 0; this.lap = 0; this.shots = [];
+      this.d = this.parts.map(initDyn); this.over = null; this.outT = 0; this.stars = 0; this.sec = -1; this.cp = null; this.pr = this.pj = false; this.lo = 0; this.pen = 0; this.lap = 0;
       const s = from || course.start;
-      this.p = { x: s.x, y: s.y, vx: 0, vy: 0, mode: 'air', on: -1, grip: 100, buf: 0, coy: 0, varj: 0, stun: 0, inv: 0, no: -1, noT: 0, a: 0, av: 0, ph: 0, i: 0, mt: 0, fx: 0, fy: 0, side: 0, ty: 0, gy: s.y, pf: 0, dist: 0, z: 0, ki: from ? from.ki || 0 : course.ki || 0, sx: s.x, sy: s.y, thr: 0, flow: 0, flowT: 0, hold: 0, landT: 9, held: 0, seen: 0, still: 0, dash: 0, zt: 0, cap: 100, capOn: 0, duck: 0, early: -1, used: (course.stg !== undefined && !course.ki) || (from && from.used) ? 1 : 0, ukeT: -1, off: 0 };
+      this.p = { x: s.x, y: s.y, vx: 0, vy: 0, mode: 'air', on: -1, grip: 100, buf: 0, coy: 0, varj: 0, stun: 0, inv: 0, no: -1, noT: 0, a: 0, av: 0, ph: 0, i: 0, mt: 0, fx: 0, fy: 0, side: 0, ty: 0, gy: s.y, pf: 0, dist: 0, z: 0, ki: from ? from.ki || 0 : course.ki || 0, sx: s.x, sy: s.y, flow: 0, flowT: 0, hold: 0, landT: 9, held: 0, seen: 0, still: 0, dash: 0, zt: 0, cap: 100, capOn: 0, duck: 0, early: -1, used: (course.stg !== undefined && !course.ki) || (from && from.used) ? 1 : 0, ukeT: -1, off: 0 };
       if (from) { this.cp = { x: from.x, y: from.y, t: from.t || 0, limit: from.limit }; this.t = from.t || 0; this.limit = from.limit || course.limit; this.parts.forEach((q, i) => { if ((q.t === 'star' || q.t === 'cp' || q.t === 'gate') && q.x <= s.x + 0.5) this.d[i].got = 1; }); }
       const n = this.findTop(s.x, s.y + 0.3, s.y - 1); if (n >= 0) { this.p.mode = 'ground'; this.p.on = n; this.p.y = this.p.gy = this.top(n, s.x); } // 足場の上に立って始める
     }
     clone() {
-      const o = Object.create(Sim.prototype); Object.assign(o, this); o.p = Object.assign({}, this.p); o.ev = []; o.shots = this.shots.map(q => Object.assign({}, q));
+      const o = Object.create(Sim.prototype); Object.assign(o, this); o.p = Object.assign({}, this.p); o.ev = [];
       o.d = this.d.slice(); for (let i = this.lo; i < this.parts.length; i++) { const q = this.parts[i]; if ((q.x0 !== undefined ? q.x0 : q.x) > this.p.x + 60) break; if (o.d[i]) o.d[i] = Object.assign({}, o.d[i]); } return o; // 動くのは近くの仕掛けだけ
     }
     emit(e, a) { this.ev.push({ e, a, x: this.p.x, y: this.p.y }); }
@@ -74,7 +71,6 @@
       const q = this.parts[i], d = this.d[i], h = K.HALF;
       switch (q.t) {
         case 'plat': return x >= q.x0 - h && x <= q.x1 + h ? q.y : null;
-        case 'bridge': return d.len > 0.02 && x >= q.x0 - h && x <= q.x0 + (q.x1 - q.x0) * d.len + h * 0.5 ? q.y : null;
         case 'poi': return !d.gone && Math.abs(x - q.x) <= q.r + h * 0.6 ? q.y : null;
         case 'drum': return Math.abs(x - q.x) <= q.r + h ? q.y : null;
         case 'yoyo': return Math.abs(x - q.x) <= q.r + h ? d.y : null;
@@ -93,7 +89,7 @@
       p.buf = je ? K.BUF : p.buf - DT; p.noT -= DT; p.inv -= DT; p.stun -= DT; p.coy -= DT; p.hold -= DT; p.landT += DT; p.dash -= DT; p.off = run ? 0 : p.off + DT; if (p.flowT > 0 && (p.flowT -= DT) <= 0) p.flow = 0; if (p.noT <= 0) p.no = -1;
       if (re) p.ukeT = this.t;
       if (p.stun > 0) { run = false; }
-      this.world(); p.thr -= DT; if (this.shots.length) this.fly2();
+      this.world();
       const x0 = p.x;
       if (p.mode === 'wall') this.wallrun(run, je); else this[p.mode](run, jump, re, je);
       p.z += ((p.mode === 'wall' ? -1.02 : p.zt) - p.z) * Math.min(1, DT * 16); if (p.duck > 0) p.duck -= DT;
@@ -111,12 +107,6 @@
     /* 変わり身: 満タンの「気」と引きかえに、直前の足場へ戻る */
     kawarimi() { const p = this.p; this.emit('kawarimi'); p.ki = 0; p.used = 1; this.miss(); p.mode = 'warp'; p.mt = 0; p.fx = p.x; p.fy = p.y; p.vx = p.vy = 0; p.grip = 100; p.stun = 0; p.z = 0; p.late = 0; }
     warp() { const p = this.p; p.mt += DT; if (p.mt < 0.5) return; for (let i = 0; i < this.parts.length; i++) { const q = this.parts[i], a = q.x0 !== undefined ? q.x0 : q.x; if (a > p.sx && /^(poi|mortar|kite|daruma|log|salmon|pipe|lift)$/.test(q.t)) this.d[i] = initDyn(q); } this.lo = 0; p.x = p.sx; p.y = p.gy = p.sy; const n = this.findTop(p.x, p.y + 0.3, p.y - 0.3); p.on = n; p.mode = n >= 0 ? 'ground' : 'air'; p.inv = 1.2; p.buf = 0; p.vx = p.vy = 0; this.emit('warped'); }
-    /* 空中の右 = 手裏剣。まっすぐ前へ飛ぶ */
-    throwStar() { const p = this.p; if (p.thr > 0 || (p.vy < 0 && this.findTop(p.x + p.vx * 0.1, p.y, p.y + p.vy * 0.13) >= 0)) return; p.thr = 0.28; this.shots.push({ x: p.x + 0.4, y: p.y + 1.15, l: 0.75 }); this.emit('throw'); }
-    fly2() {
-      for (const h of this.shots) { h.l -= DT; h.x += 26 * DT; for (let i = this.lo; i < this.parts.length; i++) { const q = this.parts[i]; if ((q.x0 !== undefined ? q.x0 : q.x) > h.x + 2) break; if (q.t !== 'target' || this.d[i].hit) continue; if (Math.abs(q.x - h.x) < 0.4 && Math.abs(targetY(q, this.t) - h.y) < 0.9) { const best = Math.abs(targetY(q, this.t) - h.y) < 0.38; this.d[i].hit = 1; h.l = 0; if (best) this.good(16); else this.ki(8); if (!q.open) this.pen -= 0.5; this.ev.push({ e: 'hit', a: { i, best, open: !!q.open }, x: q.x, y: targetY(q, this.t) }); if (q.open) for (let k = this.lo; k < this.parts.length; k++) if (this.parts[k].t === 'bridge' && this.parts[k].id === q.open) this.d[k].on = 1; break; } } }
-      if (this.shots.length) this.shots = this.shots.filter(h => h.l > 0);
-    }
     end(why) { const p = this.p; if (why === 'time' && p.mode === 'hop' && Y.gym.HOLD[this.parts[p.to].t]) this.take(p.to); this.over = why; this.outT = 0; this.emit(why === 'clear' ? 'clear' : 'out', why); }
     after() { // 決着のあとも体だけは動かす
       const p = this.p; this.outT += DT;
@@ -132,7 +122,7 @@
         const q = ps[i], s = d[i]; if ((q.x0 !== undefined ? q.x0 : q.x) > p.x + 45) break; if (!s) continue;
         if (q.t === 'poi') { if (s.c > 0 && !s.gone) { s.c += DT; if (s.c > K.TEAR) { s.gone = 1; this.ev.push({ e: 'tear', a: i, x: q.x, y: q.y }); } } }
         else if (q.t === 'yoyo') { const rest = q.y + Math.sin(this.t * 1.7 + q.x) * 0.12; s.v += (-(s.y - rest) * 34 - s.v * 1.5) * DT; s.y += s.v * DT; }
-        else if (q.t === 'bridge') { if (s.on) s.len = Math.min(1, s.len + DT * 26 / (q.x1 - q.x0)); } else if (q.t === 'drum') s.hit = Math.max(0, s.hit - DT);
+        else if (q.t === 'drum') s.hit = Math.max(0, s.hit - DT);
         else if (q.t === 'swing' && !s.held) { const target = (q.a0 || 0.12) * Math.sin(this.t * Math.sqrt(K.G / q.L) * 0.8 + q.x); s.w += ((target - s.a) * 14 - s.w * 3) * DT; s.a += s.w * DT; }
         else if (q.t === 'lift') this.worldX(q, s); else if (q.t === 'daruma' && s.go && !s.end && !(p.mode === 'ride' && p.on === i)) { s.v *= 1 - 0.6 * DT; s.x = Math.min(q.x1, s.x + s.v * DT); }
       }
@@ -168,7 +158,6 @@
         const top0 = p.flow > 2 ? K.FLOW : K.RUN; if (run) { if (p.vx < top0) p.vx = Math.min(top0, p.vx + K.AIRA * DT); else p.vx -= 1.2 * DT; } else if (p.vx > 0 && !p.sail) p.vx = Math.max(0, p.vx - K.AIRB * DT);
       }
       const oy = p.y; p.vy = Math.max(p.vy - g * DT, -22);
-      if (je && p.coy <= 0 && p.stun <= 0 && !(p.late > 0)) this.throwStar();
       this.fan();
       let nx = p.x + p.vx * DT; nx = this.shut(nx); p.x = nx; p.y += p.vy * DT;
       if (p.vy <= 0) { const n = this.findTop(p.x, oy + 0.03, p.y); if (n >= 0) { p.y = this.top(n, p.x); return this.land(n); } }
@@ -235,7 +224,7 @@
     /* どんでん扉: 閉じている間は通れない */
     shut(nx) {
       const p = this.p;
-      for (let i = this.lo; i < this.parts.length; i++) { const q = this.parts[i]; if ((q.x0 !== undefined ? q.x0 : q.x) > nx + 3) break; if (q.t === 'lion' && p.x <= q.x - 0.85 && nx > q.x - 0.85 && lionShut(q, this.t) && p.y < q.y + 5) { p.vx = 0; return q.x - 0.85; } if (q.t === 'lift' && !this.d[i].open && p.mode === 'air' && p.x <= q.x - 0.5 && nx > q.x - 0.62 && p.y < q.y + 4) { p.vx = 0; return q.x - 0.62; } if (q.t === 'lift' && !this.d[i].open && p.mode === 'ground' && p.x <= q.x - 0.5 && nx > q.x - 0.62) { p.vx = 0; this.take(i); return p.x; } if (q.t === 'sori' && p.mode === 'ground' && p.x <= q.x0 && nx > q.x0 && Math.abs(p.y - q.y) < 0.3) { p.x = nx; this.toSori(i); return nx; } if (q.t === 'bridge' && !this.d[i].on && p.x <= q.x0 - 0.35 && nx > q.x0 - 0.35 && p.y > q.y - 1) { p.vx = 0; return q.x0 - 0.35; } }
+      for (let i = this.lo; i < this.parts.length; i++) { const q = this.parts[i]; if ((q.x0 !== undefined ? q.x0 : q.x) > nx + 3) break; if (q.t === 'lion' && p.x <= q.x - 0.85 && nx > q.x - 0.85 && lionShut(q, this.t) && p.y < q.y + 5) { p.vx = 0; return q.x - 0.85; } if (q.t === 'lift' && !this.d[i].open && p.mode === 'air' && p.x <= q.x - 0.5 && nx > q.x - 0.62 && p.y < q.y + 4) { p.vx = 0; return q.x - 0.62; } if (q.t === 'lift' && !this.d[i].open && p.mode === 'ground' && p.x <= q.x - 0.5 && nx > q.x - 0.62) { p.vx = 0; this.take(i); return p.x; } if (q.t === 'sori' && p.mode === 'ground' && p.x <= q.x0 && nx > q.x0 && Math.abs(p.y - q.y) < 0.3) { p.x = nx; this.toSori(i); return nx; } }
       return nx;
     }
     fan() {
@@ -370,6 +359,6 @@
       }
     }
   }
-  Y.sim = { Sim, DT, K, clamp, mod1, lionShut, ballZ, fanOn, smokeOn, corks, koiY, koiSlope, beamX, targetY, initDyn };
+  Y.sim = { Sim, DT, K, clamp, mod1, lionShut, ballZ, fanOn, smokeOn, corks, koiY, koiSlope, beamX, initDyn };
   if (typeof module !== 'undefined') module.exports = Y;
 })(typeof window !== 'undefined' ? window : globalThis);

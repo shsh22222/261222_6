@@ -79,7 +79,6 @@
     wall(s){const t=T();nz('bandpass',s>0?1250:950,2,t,.001,.42,.045,sfx);osc('triangle',s>0?520:440,t,.001,.22,.07,sfx,260);},
     scan(v){const t=T(),p=.03+.05*(v||0);osc('sawtooth',330,t,.12,p,.4,sfx,350);osc('sawtooth',337,t,.12,p,.4,sfx,343);nz('bandpass',2400,4,t,.12,p*2,.3,sfx,1500);},
     spot(){const t=T();ka(t,.9,sfx);[1245,932,932].forEach((f,i)=>osc('square',f,t+i*.11,.002,.15,.1,sfx,f*.94));},
-    shuri(){const t=T();for(let i=0;i<4;i++)nz('bandpass',3600-i*420,2.5,t+i*.045,.01,.6-i*.07,.06,sfx);},
     stick(){const t=T();nz('bandpass',2600,1,t,.001,.6,.03,sfx);osc('triangle',620,t,.001,.45,.08,sfx,300);osc('sine',1870,t,.001,.14,.2,sfx,1790);},
     kawari(){const t=T();nz('lowpass',2600,.6,t,.003,.8,.5,sfx,300,1);osc('sine',1100,t,.01,.2,.22,sfx,330);[0,7,12].forEach((k,i)=>osc('triangle',hz(74+k),t+.42+i*.05,.003,.2,.3,sfx,0,1));},
     drone(v){const t=T(),p=.02+.04*(v||0);osc('sawtooth',415,t,.14,p,.4,sfx,425);osc('square',423,t,.14,p*.6,.4,sfx,417);nz('bandpass',1900,1.5,t,.14,p*1.5,.35,sfx);},
