@@ -38,7 +38,7 @@ function play(course, seed, sig, opt) {
       if (p.mode === 'hop' && q0.t === 'quad' || p.mode === 'quad') { const sd = p.mode === 'hop' ? s.quadSide(q0, p.ni) : p.side; if (tapAt < 0) tapAt = p.mode === 'hop' ? t + (1 - p.mt) * p.ht + N() : t + 0.03 + Math.abs(N()); if (hit()) sd < 0 ? run = true : jump = true; }
       else if (p.mode === 'log') { const d = s.d[p.on], b = d.k < q0.bumps.length ? q0.x0 + (q0.x1 - q0.x0) * q0.bumps[d.k] : 1e9, eta = (b - d.x) / Math.max(2, d.v); if (tapAt < 0 && eta < 0.45) tapAt = t + 0.15 + N() * 1.5; if (d.k !== side) { if (tapAt > 0 && t > tapAt + 0.1) tapAt = -1; side = d.k; } run = true; jump = tapAt > 0 && t >= tapAt; }
       else if (p.mode === 'sori') { run = true; if (!p.side) { if (tapAt < 0 && p.av < 2.6 && p.av > 0) tapAt = t + 0.06 + N(); jump = tapAt > 0 && hit(); if (p.av < -1) tapAt = -1; } else tapAt = -1; }
-      else if (p.mode === 'salmon') { if (p.want > 0) tapAt = -1; else { if (tapAt < 0) { tapAt = t + 0.06; mark = tapAt + 0.34 + N(); } jump = t >= tapAt && t < mark; if (t > mark + 0.05) tapAt = -1; } }
+      else if (p.mode === 'salmon') { if (p.want > 0) tapAt = -1; else { if (tapAt < 0) { tapAt = t + 0.06; mark = tapAt + 0.34 + 0.16 + N(); } jump = t >= tapAt && t < mark; if (t > mark + 0.05) tapAt = -1; } }
       else if (p.mode === 'spider' || p.mode === 'rope' || (p.mode === 'cliff' && p.i === 0)) {
         if (p.mode === 'rope') { if (p.grip < 16 && !rest) rest = 1; if (rest && p.grip > 42) { rest = 0; tapAt = t + 0.03; } } else rest = 0;
         const iv = (opt.iv || 0.18) * (p.mode === 'cliff' ? 1.15 : 1); if (rest) run = jump = true; else { // 片方を押したまま、もう片方を押してから離す(綱と棚は1つずつ)

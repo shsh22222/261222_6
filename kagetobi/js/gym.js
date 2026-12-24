@@ -39,6 +39,8 @@
     else if (q.t === 'cliff') p.tx = Math.max(q.x0 + 0.1, p.x); else if (q.t === 'rope') { p.ty = Math.max(q.y0, p.y); p.ph = 9; p.last = 0; } else if (q.t === 'quad') { p.i = p.ni || 0; p.side = this.quadSide(q, p.i); } else if (q.t === 'fbar') { p.i = p.ni || 0; p.ni = 0; } else if (q.t === 'log') { s.go = 1; s.v = 0; }
     p.ni = 0; this.emit('grab', q.t); return true;
   };
+  /* 仕掛けを抜けて飛ぶ。左をはなしていても失速しない */
+  P.sail = function (vx, vy, no, t) { this.fly(vx, vy, no, t); this.p.sail = 1; };
   /* 決まった弧で次の手がかりへ飛び移る */
   P.leap = function (i, hx, hy, T, h) { const p = this.p; p.mode = 'hop'; p.to = i; p.fx = p.x; p.fy = p.y; p.hx = hx; p.hy = hy; p.ht = T; p.hh = h; p.mt = 0; p.buf = 0; };
   P.quadSide = (q, i) => (i % 2 ? 1 : -1) * (q.first ? -q.first : 1);
@@ -55,7 +57,7 @@
     if (bad && !hit) { p.ph += 0.14; p.combo = 0; this.emit('slipstep'); }
     if (hit || p.early >= 0) {
       const e = p.early >= 0 ? p.early : p.ph, best = e < 0.085, c = best ? p.combo2 = (p.combo2 || 0) + 1 : p.combo2 = 0; p.early = -1; if (best) this.good(5); this.emit('kickoff', { best, i: p.i, s });
-      if (p.i + 1 >= q.n) { p.zt = 0; this.fly(7.8, 8.2, p.on, 1); } else { const k = p.i + 1; this.leap(p.on, q.x0 + k * q.gap, q.y, 0.42 - 0.02 * Math.min(4, c), 0.95); p.ni = k; p.zt = this.quadSide(q, k) * 0.75; }
+      if (p.i + 1 >= q.n) { p.zt = 0; this.sail(7.8, 8.2, p.on, 1); } else { const k = p.i + 1; this.leap(p.on, q.x0 + k * q.gap, q.y, 0.42 - 0.02 * Math.min(4, c), 0.95); p.ni = k; p.zt = this.quadSide(q, k) * 0.75; }
     } else if (p.ph > 0.75) { this.emit('slip', 'quad'); this.fly(1.4, -1, p.on, 9); }
   };
 
@@ -66,7 +68,7 @@
     p.grip = clamp(p.grip + (both ? -26 : 14) * DT, 0, 100);
     const bx = s.k < q.bumps.length ? q.x0 + (q.x1 - q.x0) * q.bumps[s.k] : 1e9, eta = (bx - s.x) / Math.max(2, s.v); if (eta < 0.75 && s.w !== s.k) { s.w = s.k; this.emit('joltwarn'); }
     if (s.x >= bx) { s.k++; if (both) { this.good(6); this.emit('jolt', 1); } else { p.grip -= run || jump ? 38 : 62; this.miss(); this.emit('jolt', 0); } }
-    if (s.x >= q.x1) { s.x = q.x1; s.v = 0; this.fly(7.2, 6, p.on, 9); this.emit('letgo', 0); }
+    if (s.x >= q.x1) { s.x = q.x1; s.v = 0; this.sail(7.2, 6, p.on, 9); this.emit('letgo', 0); }
   };
 
   /* ---- 反り壁: 助走の勢いで駆けあがり、止まる寸前に跳んで、ふちをつかむ ---- */
@@ -85,15 +87,15 @@
   };
   P.back = function () { const p = this.p, q = this.parts[p.on]; p.vx = -7.6; p.x += p.vx * DT; p.y = p.gy = q.y; if (p.x <= q.x0 - 6.2) { p.mode = 'ground'; p.vx = 0; p.on = this.findTop(p.x, p.y + 0.3, p.y - 0.3); p.buf = 0; } };
 
-  /* ---- 懸垂はしご: 右をためて、はなすと棒ごと一段上へ ---- */
+  /* ---- 懸垂はしご: 右を長押しして満ちたら、はなすと棒ごと一段上へ ---- */
   const CHARGE = 0.34;
   P.salmon = function (run, jump) {
     const p = this.p, q = this.parts[p.on], ty = barY(q, p.i) - HANG; p.x += (q.x - p.x) * 14 * DT; p.gy = Math.min(ty, p.y); p.grip -= 3.2 * DT;
-    if (p.want > 0) { p.want -= DT; p.y += (ty - p.y) * 16 * DT; if (p.want <= 0) { p.side = 0; p.ph = 0; if (p.i >= q.n) { p.want = 0; this.fly(5.6, 7, p.on, 9); this.emit('letgo', 1); } } return; } // 棒が掛かるまで
+    if (p.want > 0) { p.want -= DT; p.y += (ty - p.y) * 16 * DT; if (p.want <= 0) { p.side = 0; p.ph = 0; if (p.i >= q.n) { p.want = 0; this.sail(5.6, 7, p.on, 9); this.emit('letgo', 1); } } return; } // 棒が掛かるまで
     p.y += (ty + (p.ph > 0 ? Math.min(1, p.ph / CHARGE) * 0.34 : 0) - p.y) * 18 * DT;
-    if (jump) { p.ph += DT; if (p.ph < CHARGE + 0.32) return; } if (p.ph <= 0) return;
-    const e = Math.abs(p.ph - CHARGE), c = p.ph; p.ph = 0; if (c < 0.12) return;
-    if (e < 0.14) { const best = e < 0.06; p.i++; this.d[p.on].i = p.i; p.want = best ? 0.22 : 0.28; p.grip -= 1.5; if (best) this.good(6); this.emit('rung', { best, i: p.i }); } else { p.want = 0.55; p.side = 1; p.grip -= 11; this.miss(); this.emit('tilt'); }
+    if (jump) { p.ph += DT; if (p.ph > CHARGE + 0.8) p.grip -= 7 * DT; return; } if (p.ph <= 0) return; // 満ちたあとは、いつはなしてもよい
+    const e = p.ph - CHARGE; p.ph = 0;
+    if (e > -0.06) { const best = e < 0.14; p.i++; this.d[p.on].i = p.i; p.want = best ? 0.22 : 0.28; p.grip -= 1.5; if (best) this.good(6); this.emit('rung', { best, i: p.i }); } else { p.grip -= 2; this.emit('weak'); }
   };
 
   /* ---- 両壁わたり / 両壁のぼり: どちらかの手足は必ず押しておく ---- */
@@ -106,9 +108,9 @@
     if (q.up && p.grip <= 0) { p.grip = 34; p.ty -= 1.5; this.emit('slip', 'rope'); }
     if (p.off2 > 0.12) p.ty -= 3 * DT; if (q.up) p.ty = Math.max(q.y0 + 0.2, p.ty);
     p.x += clamp((p.tx - p.x) * 14, -6, 6) * DT; p.y += clamp((p.ty - p.y) * 14, -9, 7) * DT; p.vy = 0; p.gy = q.up ? p.y : q.y;
-    if (q.up) { if (p.y >= q.y1 - 0.05) { this.emit('top'); if (q.to) { const r = this.parts.findIndex(o => o.id === q.to); this.leap(r, this.parts[r].x, this.parts[r].y0 + 0.2, 0.42, 0.5); } else this.fly(5.4, 7.6, p.on, 1); } return; }
+    if (q.up) { if (p.y >= q.y1 - 0.05) { this.emit('top'); if (q.to) { const r = this.parts.findIndex(o => o.id === q.to); this.leap(r, this.parts[r].x, this.parts[r].y0 + 0.2, 0.42, 0.5); } else this.sail(5.4, 7.6, p.on, 1); } return; }
     if (p.y < q.y - 1.7) { this.emit('slip', 'spider'); this.fly(1, -1, p.on, 9); return; }
-    if (p.x >= q.x1 - 0.3) { this.fly(6.6, 5.5, p.on, 1); this.emit('letgo', 0); }
+    if (p.x >= q.x1 - 0.3) { this.sail(6.6, 5.5, p.on, 1); this.emit('letgo', 0); }
   };
 
   /* ---- 重い扉: 右の連打で持ちあげ、上がりきったら左でくぐる ---- */
@@ -123,7 +125,7 @@
   const nextHang = (s, i) => { for (let k = i + 1; k < s.parts.length; k++) { const q = s.parts[k]; if (q.t === 'plat') return -1; if (q.t === 'cliff' || q.t === 'fbar' || q.t === 'pipe') return k; } return -1; };
   P.jumpOff = function (r) { // 次のつかみ所か、足場へ
     const p = this.p, k = nextHang(this, p.on); if (r === 2) this.good(12); else if (r === 1) this.ki(5); else this.miss(); this.emit(r ? 'letgo' : 'short', r);
-    if (r === 0) return this.fly(2.6, 2.8, p.on, 0.9); if (k >= 0) { const q = this.parts[k]; p.no = p.on; return this.leap(k, q.x0 + 0.15, q.y - HANG, 0.5, 0.75); } this.fly(6.8, 6.4, p.on, 1);
+    if (r === 0) return this.fly(2.6, 2.8, p.on, 0.9); if (k >= 0) { const q = this.parts[k]; p.no = p.on; return this.leap(k, q.x0 + 0.15, q.y - HANG, 0.5, 0.75); } this.sail(6.8, 6.4, p.on, 1);
   };
   /* ---- 指がけ: 左右交互に手を送る。端では体を振って次の棚へ ---- */
   P.cliff = function (run, jump, re, je) {
@@ -148,7 +150,7 @@
     const p = this.p, q = this.parts[p.on], s = this.d[p.on], T = 1.05; p.grip -= 5.5 * DT; p.ph += DT; p.y += (pipeY(q, s.x) - HANG - p.y) * 18 * DT; p.gy = p.y;
     if (p.i === 0) { s.v += ((run ? 8.2 : 4.6) - s.v) * 1.6 * DT; s.x += s.v * DT; p.x += (s.x - p.x) * 18 * DT; p.vx = s.v; p.a = -0.25 * clamp(s.v / 8, 0, 1) + Math.sin(p.ph * 6) * 0.1; if (s.x >= q.x1) { s.x = q.x1; p.i = 1; p.mt = 0; p.av = s.v; p.vx = 0; this.emit('bump'); } return; }
     p.mt += DT; p.x += (s.x - p.x) * 18 * DT; p.a = 0.75 * Math.sin(p.mt / T * Math.PI * 2);
-    if (je) { const r = this.release(T); if (r < 0) { p.grip -= 6; this.emit('clank'); } else if (r === 0) this.jumpOff(0); else { if (r === 2) this.good(16); this.emit('letgo', r); this.fly(7.8, 7.4, p.on, 1); } }
+    if (je) { const r = this.release(T); if (r < 0) { p.grip -= 6; this.emit('clank'); } else if (r === 0) this.jumpOff(0); else { if (r === 2) this.good(16); this.emit('letgo', r); this.sail(7.8, 7.4, p.on, 1); } }
   };
   /* ---- 綱登り: 左右交互。急ぎすぎると手がすべる。両方押すと足でしめて休める ---- */
   P.rope = function (run, jump, re, je) {
@@ -160,7 +162,7 @@
     }
     if (p.grip <= 0) { p.grip = 34; p.ty -= 1.6; p.combo = 0; this.emit('slip', 'rope'); }
     p.ty = Math.max(q.y0, p.ty); p.y += clamp((p.ty - p.y) * 13, -8, 6) * DT; p.vy = 0; p.gy = p.y;
-    if (p.y >= q.y1 - 0.04) { if (q.btn) this.toBtn(); else { this.fly(5, 7.4, p.on, 1); this.emit('top'); } }
+    if (p.y >= q.y1 - 0.04) { if (q.btn) this.toBtn(); else { this.sail(5, 7.4, p.on, 1); this.emit('top'); } }
   };
   /* ---- 終点の押しボタン: 押した瞬間に時計が止まる ---- */
   P.toBtn = function () { const p = this.p; p.mode = 'btn'; p.vx = p.vy = 0; p.mt = 0; p.fx = p.x; p.i = this.parts.findIndex(q => q.t === 'goal'); p.side = p.y < this.parts[p.i].y - 0.5 ? 1 : 0; this.emit('button'); };

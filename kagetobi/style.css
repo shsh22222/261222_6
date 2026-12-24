@@ -23,6 +23,7 @@ h1,h2,h3,p,ol,ul{margin:0}ol,ul{padding:0;list-style:none}i,em,u{font-style:norm
 .zone.on .key i{transform:scale(.92);background:#f7f5eab8}
 .zone.nx .key i{background:#f7f5ea99;box-shadow:0 0 0 7px #f7f5ea59}
 .zone.go .key i{background:#ffc93c;border-color:#fff;transform:scale(1.07)}.zone.go .key i::after{content:"今！"}
+.zone.fill .key i{transform:none;background:conic-gradient(var(--kaki) calc(var(--c)*360deg),#14203a99 0)}.zone.rel .key i{transform:scale(1.12);background:#ffc93c;border-color:#fff}.zone.rel .key i::after{content:"はなす"}
 .zone.off .key i{background:var(--ink);border-style:dashed;border-color:#ffe45a}.zone.off .key b{color:#ffe45a}
 .zone.both .key i{background:var(--kaki);border-color:#fff;animation:pulse .16s infinite alternate}
 @keyframes pulse{to{box-shadow:0 0 0 12px #f2622b66}}

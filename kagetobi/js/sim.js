@@ -162,7 +162,7 @@
       if (p.late > 0) { p.late -= DT; if (je) { p.vy = Math.max(p.vy, p.lateV); p.late = 0; p.buf = 0; this.good(12); this.emit(p.lateE, 1); } }
       const press = jump || p.hold > 0, g = p.varj && jump && p.vy < 1.5 && p.vy > -1.5 ? 16 : p.vy > 0 ? (p.varj ? (press ? K.GUP : K.GCUT) : K.GUP) : K.G;
       if (p.stun <= 0) {
-        const top0 = p.flow > 2 ? K.FLOW : K.RUN; if (run) { if (p.vx < top0) p.vx = Math.min(top0, p.vx + K.AIRA * DT); else p.vx -= 1.2 * DT; } else if (p.vx > 0) p.vx = Math.max(0, p.vx - K.AIRB * DT);
+        const top0 = p.flow > 2 ? K.FLOW : K.RUN; if (run) { if (p.vx < top0) p.vx = Math.min(top0, p.vx + K.AIRA * DT); else p.vx -= 1.2 * DT; } else if (p.vx > 0 && !p.sail) p.vx = Math.max(0, p.vx - K.AIRB * DT);
       }
       const oy = p.y; p.vy = Math.max(p.vy - g * DT, -22);
       if (je && p.coy <= 0 && p.stun <= 0 && !(p.late > 0)) this.throwStar();
@@ -196,7 +196,7 @@
       return best;
     }
     land(n) {
-      const p = this.p, v = p.vy; p.on = n; p.vy = 0; p.late = 0; p.varj = 0; p.mode = 'ground'; p.landT = 0; let uke = 0; if (v < -14.5 && this.parts[n].t === 'plat') { if (this.t - p.ukeT < 0.14 && p.ukeT > 0.3) { uke = 1; this.good(12); } else p.vx *= 0.7; } this.emit('land', -v); if (uke) this.emit('ukemi'); this.touch(n, v);
+      const p = this.p, v = p.vy; p.sail = 0; p.on = n; p.vy = 0; p.late = 0; p.varj = 0; p.mode = 'ground'; p.landT = 0; let uke = 0; if (v < -14.5 && this.parts[n].t === 'plat') { if (this.t - p.ukeT < 0.14 && p.ukeT > 0.3) { uke = 1; this.good(12); } else p.vx *= 0.7; } this.emit('land', -v); if (uke) this.emit('ukemi'); this.touch(n, v);
     }
     touch(n, v) { // 足場ごとの「乗った瞬間」
       const p = this.p, q = this.parts[n], s = this.d[n];
@@ -207,7 +207,7 @@
       else if (q.t === 'koi') this.toSlide(n);
       else if (q.t === 'mortar') { if (!s.used) { p.mode = 'mortar'; p.on = n; p.ph = 0; p.i = 0; p.vx = 0; p.buf = 0; p.side = 0; this.emit('fuse'); } }
     }
-    fly(vx, vy, no, t) { const p = this.p; p.mode = 'air'; p.vx = vx; p.vy = vy; p.varj = 0; p.no = no === undefined ? -1 : no; p.noT = t || 0.5; p.coy = 0; p.late = 0; p.buf = 0; p.zt = 0; }
+    fly(vx, vy, no, t) { const p = this.p; p.mode = 'air'; p.vx = vx; p.vy = vy; p.varj = 0; p.no = no === undefined ? -1 : no; p.noT = t || 0.5; p.coy = 0; p.late = 0; p.buf = 0; p.zt = 0; p.sail = 0; }
     /* 段差: 手をかけてよじのぼる */
     ledge() {
       const p = this.p;
@@ -218,7 +218,7 @@
       }
       return false;
     }
-    mantle(i) { const p = this.p, q = this.parts[i]; p.mode = 'climb'; p.on = i; p.mt = 0; p.fx = p.x; p.fy = p.y; p.vx = p.vy = 0; this.emit('ledge', q.y - p.y > 0.9 ? 1 : 0); }
+    mantle(i) { const p = this.p, q = this.parts[i]; p.sail = 0; p.mode = 'climb'; p.on = i; p.mt = 0; p.fx = p.x; p.fy = p.y; p.vx = p.vy = 0; this.emit('ledge', q.y - p.y > 0.9 ? 1 : 0); }
     climb() { const p = this.p, q = this.parts[p.on]; p.mt += DT / 0.34; const u = Math.min(1, p.mt), v = Math.min(1, u * 1.6), h = Math.max(0, (u - 0.45) / 0.55); p.y = p.fy + (q.y - p.fy) * v * (2 - v); p.x = p.fx + (q.x0 + 0.35 - p.fx) * h; if (u >= 1) { p.mode = 'ground'; p.y = q.y; p.gy = q.y; p.vx = 3.5; } }
     wall(nx) {
       const p = this.p;
@@ -354,7 +354,7 @@
         else if (q.t === 'smoke') { const dx = q.x - p.x, dy = q.y - (p.y + 1), r = q.r + 0.45; if (dx * dx + dy * dy < r * r && smokeOn(q, this.t)) { p.inv = 0.9; p.grip -= 26; p.vy = dy > 0 ? -4.5 : 4.5; this.emit('smoke'); } }
       }
     }
-    knock(vx, vy, e) { const p = this.p; if (p.mode === 'mortar' || p.mode === 'climb') return; p.mode = 'air'; p.vx = vx; p.vy = vy; p.varj = 0; p.stun = 0.38; p.inv = 1; p.buf = 0; p.coy = 0; p.late = 0; this.miss(); this.emit(e); }
+    knock(vx, vy, e) { const p = this.p; if (p.mode === 'mortar' || p.mode === 'climb') return; p.mode = 'air'; p.sail = 0; p.vx = vx; p.vy = vy; p.varj = 0; p.stun = 0.38; p.inv = 1; p.buf = 0; p.coy = 0; p.late = 0; this.miss(); this.emit(e); }
     pick(x0) {
       const p = this.p, cy = p.y + 0.9;
       for (let i = this.lo; i < this.parts.length; i++) {
