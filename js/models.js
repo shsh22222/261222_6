@@ -221,7 +221,7 @@
       this.hand = 1; this.phase = Math.random() * 6; this.t = Math.random() * 9; this.blink = 2; this.sq = 0; this.sqv = 0; this.swingT = -1; this.yaw = 0; this.lean = 0; this.tilt = 0; this.mood = null; this.moodT = 0; this.base = 'normal';
       this.pose = null; this.poseT = 0; this.cheek = 0; this.y = 0; this.earV = 0; this.earA = 0; this.spin = 0;
       this.arms[0].p.set(-0.6, 0.5, 0.3); this.arms[1].p.set(0.6, 0.5, 0.3);
-      this.express('normal');
+      this.express('normal'); this.root.traverse(o => { o.castShadow = false; }); bm.castShadow = true; if (this.paddle && this.paddle.children[1]) this.paddle.children[1].castShadow = true; // 影は胴とパドルだけ(4匹でも軽く)
     }
     dispose() { this.root.traverse(o => { if (o.geometry && !shared.has(o.geometry)) o.geometry.dispose(); }); this.face.material.dispose(); }
     setPaddle(id) { if (this.paddle) this.root.remove(this.paddle); this.paddle = paddle(id); this.root.add(this.paddle); }
@@ -338,6 +338,9 @@
       if (P === 'sad') { sy *= 0.86 + Math.sin(t * 5) * 0.02; lean += 0.22; target.set(H * 0.55, 0.22, 0.3); left.set(-H * 0.5, 0.22, 0.3); }
       if (P === 'flop') { const f = Math.min(1, t * 3.2); lean -= f * f * 1.5; up += Math.sin(Math.min(1, t * 3.2) * Math.PI) * 0.5 + f * 0.1; target.set(H * 0.8, 0.9, 0.2); left.set(-H * 0.8, 0.9, 0.2); }
       if (P === 'wave') { left.set(-H * 0.68, 1.15 + Math.sin(t * 11) * 0.12, 0.25); yaw = Math.sin(t * 2) * 0.12; up += Math.abs(Math.sin(t * 4)) * 0.06; }
+      let wide = 0;
+      if (P === 'split') { const j = t < 0.18 ? Math.sin((t / 0.18) * Math.PI) : 0, q = t < 0.18 ? 0 : Math.exp(-(t - 0.18) * 5); up += j * 0.2; sy *= 1 + j * 0.05 - q * 0.17; wide = t < 0.18 ? 0.05 : 0.05 + 0.08 * q; target.set(H * 0.5, 0.62, 0.62); left.set(-H * 0.42, 0.6, 0.62); } // スプリットステップ: 小さくはねて、足を開いて着地
+      if (P === 'five') { const j = Math.sin(Math.min(1, t * 3.2) * Math.PI); up += j * 0.42; tilt += H * 0.12 * Math.min(1, t * 6); left.set(-H * 0.86, 1.22 + j * 0.1, 0.34); target.set(H * 0.6, 0.62, 0.3); } // ペアのハイタッチ
       if (P === 'charge') { const c = Math.min(1, t * 3); sy *= 1 - 0.18 * c + Math.sin(t * 60) * 0.015; this.cheek = c; target.set(H * 0.9, 0.9, -0.4); left.set(-H * 0.7, 0.8, 0.4); }
       this.yaw += (yaw - this.yaw) * (P === 'spin' ? 1 : k); this.lean += (lean - this.lean) * lk; this.tilt += (tilt + roll - this.tilt) * (roll ? k : lk); this.y += (up - this.y) * k;
       if (P !== 'spin' && Math.abs(this.yaw) > Math.PI) this.yaw %= TAU;
@@ -345,7 +348,7 @@
       this.root.position.set(s.x, s.y || 0, s.z); this.root.rotation.y = s.face;
       this.body.position.y = this.y; this.body.scale.set(sxz, sy, sxz); this.body.rotation.set(this.lean, this.yaw, this.tilt);
       // 足
-      this.feet.forEach((f, i) => { const o = i ? 1 : -1, a = this.phase + (i ? 0 : Math.PI), st = run * 0.26; const air = Math.max(0, this.y - 0.16) * 0.9; const dx = lx / (sp * this.scale + 0.01), dz = lz / (sp * this.scale + 0.01); f.position.set(o * 0.24 + Math.cos(a) * st * dx + Math.sin(this.tilt) * -0.5 * (Math.abs(this.tilt) > 0.5 ? 1 : 0), 0.07 + Math.max(0, Math.sin(a)) * run * 0.17 + air, 0.08 + Math.cos(a) * st * dz + Math.sin(this.lean) * (Math.abs(this.lean) > 0.6 ? 0.7 : 0)); f.rotation.x = -Math.max(0, Math.sin(a)) * run * 0.5 + (P === 'flop' ? -Math.min(1, t * 3) * 1.3 : 0); });
+      this.feet.forEach((f, i) => { const o = i ? 1 : -1, a = this.phase + (i ? 0 : Math.PI), st = run * 0.26; const air = Math.max(0, this.y - 0.16) * 0.9; const dx = lx / (sp * this.scale + 0.01), dz = lz / (sp * this.scale + 0.01); f.position.set(o * (0.24 + wide) + Math.cos(a) * st * dx + Math.sin(this.tilt) * -0.5 * (Math.abs(this.tilt) > 0.5 ? 1 : 0), 0.07 + Math.max(0, Math.sin(a)) * run * 0.17 + air, 0.08 + Math.cos(a) * st * dz + Math.sin(this.lean) * (Math.abs(this.lean) > 0.6 ? 0.7 : 0)); f.rotation.x = -Math.max(0, Math.sin(a)) * run * 0.5 + (P === 'flop' ? -Math.min(1, t * 3) * 1.3 : 0); });
       // 腕とパドル
       const R = this.arms[1], L = this.arms[0];
       if (swinging && this.swingT < 0.05) R.p.copy(target); else R.p.lerp(target, 1 - Math.pow(swinging ? 1e-9 : 0.00002, dt));

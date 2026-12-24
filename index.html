@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <title>もふもふオープン</title>
-<meta name="claude:search" content="A 3D pickleball game for phones, in Japanese. Cute round animals (hamster, rabbit, penguin, frog, cat, panda, shiba and a giant chick king) rally on toy-like courts. The player taps to dink, flicks up to drive or smash and flicks down to lob, timed to a shrinking ring. Has a seven-match tournament, an endless rally mode, unlockable characters and paddles. Also known as mofumofu open, a casual sports or tennis game.">
+<meta name="claude:search" content="A 3D pickleball game for phones, in Japanese. Cute round animals (hamster, rabbit, penguin, frog, cat, panda, shiba and a giant chick king) rally on toy-like courts. The player taps to dink, flicks up to drive or smash and flicks down to lob, timed to a shrinking ring. Teaches real pickleball: doubles with side-out scoring, a rules quiz in 3D, shot and footwork drills, and a coach review after each match. Also has a singles tournament, an endless rally mode, unlockable characters and paddles. Also known as mofumofu open, a casual sports or tennis game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#7fd4ff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="もふもふオープン">
-<meta name="description" content="ふわふわの動物たちが戦う、スマホで遊べる3Dピックルボールゲーム">
+<meta name="description" content="ルールと動き方が身につく、動物たちの3Dピックルボールゲーム。スマホで遊べます">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
@@ -22,16 +22,20 @@
 
 <div id="hud" hidden>
   <div id="board">
-    <div class="side me"><img id="hMe" alt=""><b id="sMe">0</b></div>
+    <div class="side me"><img id="hMe" alt=""><img id="hMe2" alt="" hidden><b id="sMe">0</b></div>
     <div class="mid"><span id="hTarget"></span><i id="hServe"></i></div>
-    <div class="side foe"><b id="sFoe">0</b><img id="hFoe" alt=""><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18"/><circle id="gFoe" cx="20" cy="20" r="18"/></svg></div>
+    <div class="side foe"><b id="sFoe">0</b><img id="hFoe" alt=""><img id="hFoe2" alt="" hidden><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18"/><circle id="gFoe" cx="20" cy="20" r="18"/></svg></div>
   </div>
   <button id="pauseB" class="round" aria-label="一時停止"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
   <div id="talk"><img id="talkImg" alt=""><p id="talkT"></p></div>
   <div id="rally"><b>0</b><span>ラリー</span></div>
   <button id="spB" aria-label="ひっさつショット"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle id="gMe" cx="50" cy="50" r="44"/></svg><img id="spImg" alt=""><span id="spT">ひっさつ</span></button>
   <div id="tip"></div>
+  <div id="call" role="status"><b></b><span></span></div>
 </div>
+<div id="drill" hidden><div></div><button id="pauseB2" class="round" aria-label="一時停止"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
+<div id="choice"></div>
+<div id="rot"><p><b>たて向きで遊ぶゲームです</b>スマホをたてに持ちかえてください</p><button class="btn main sm" id="rotB">このまま遊ぶ</button></div>
 <div id="hint" aria-hidden="true"></div>
 <div id="fx" aria-hidden="true"></div>
 <div id="cut" hidden><div class="band"><img alt=""><div><small></small><b></b></div></div></div>
@@ -44,12 +48,23 @@
   </section>
 </main>
 <script src="vendor/three.min.js"></script>
+<script src="js/flight.js"></script>
+<script src="js/foot.js"></script>
+<script src="js/score.js"></script>
 <script src="js/sim.js"></script>
+<script src="js/tactics.js"></script>
+<script src="js/duo.js"></script>
+<script src="js/coach.js"></script>
+<script src="js/drills.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/pad.js"></script>
 <script src="js/data.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/models.js"></script>
 <script src="js/stage.js"></script>
+<script src="js/guide.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/dojo.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

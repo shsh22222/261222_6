@@ -100,7 +100,7 @@
     if (h > 2 && s % 4 === 0) tone({ f: 150, f2: 52, d: 0.13, v: 0.45, t, to: music });
   }
   function startLoop() { if (!ac || timer) return; next = ac.currentTime + 0.06; step = 0; timer = setInterval(() => { if (!song || ac.state !== 'running') { next = ac.currentTime + 0.06; return; } if (next < ac.currentTime - 0.3) next = ac.currentTime + 0.03; while (next < ac.currentTime + 0.14) { if (S.on.bgm) tick16(next, step); next += 60 / (TRACK[song][1] * S.fast) / 4; step++; } }, 35); }
-  S.play = name => { if (song === name) return; song = name; step = 0; S.fast = 1; if (ac) { next = ac.currentTime + 0.08; startLoop(); } };
+  S.play = name => { if (!TRACK[name]) name = 'menu'; if (song === name) return; song = name; step = 0; S.fast = 1; if (ac) { next = ac.currentTime + 0.08; startLoop(); } };
   S.stop = () => { song = null; };
   M.sound = S;
 })(window);

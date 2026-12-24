@@ -1,4 +1,4 @@
-/* ルールと試合進行のテスト: node --test tests/ */
+/* ルールと試合進行のテスト: node --test tests/rules.test.js tests/duo.test.js */
 'use strict';
 const test = require('node:test'), assert = require('node:assert');
 const { Sim, COURT } = require('../js/sim.js'), D = require('../js/data.js'), { play, rngOf } = require('./bot.js');
@@ -27,8 +27,8 @@ test('ジャストの打球はかならずコートに入る', () => {
     assert.equal(point(ev).winner, 0, `${kind} ${f} ${k} ${JSON.stringify(point(ev))}`);
   }
 });
-test('12回以上のラリーは2点', () => { const s = mk(); s.startRally(); s.state = 'rally'; s.rally = 12; s.endRally(0, 'winner', 0); assert.deepEqual(s.score, [2, 0]); });
-test('2点差がつくまで続き、上限で決着する', () => { const s = mk(); s.score = [5, 4]; assert.equal(s.over(), false); s.score = [6, 4]; assert.equal(s.over(), true); s.score = [8, 7]; assert.equal(s.over(), true); s.score = [4, 3]; assert.equal(s.matchPoint(), 0); });
+test('何回つづいたラリーでも1点', () => { const s = mk(); s.startRally(); s.state = 'rally'; s.rally = 12; s.endRally(0, 'winner', 0); assert.deepEqual(s.score, [1, 0]); assert.equal(s.gauge[0], 100); });
+test('2点差がつくまで続く', () => { const s = mk(); s.score = [5, 4]; assert.equal(s.over(), false); s.score = [6, 4]; assert.equal(s.over(), true); s.score = [12, 11]; assert.equal(s.over(), false); s.score = [4, 3]; assert.equal(s.matchPoint(), 0); });
 test('全キャラ × 全カードが、最後まで終わる', () => {
   D.LADDER.forEach((m, i) => Object.values(D.CHARS).forEach((c, j) => { const l = play({ target: m.target, tempo: m.tempo, ai: m.ai, foe: { speed: m.speed }, me: c.me, special: [c.special, D.CHARS[m.foe].special] }, 0.07, 0.6, i * 31 + j); assert.ok(l.over, `${m.foe} ${c.name}`); assert.ok(!Object.values(l.sim.ball).some(v => typeof v === 'number' && isNaN(v))); }));
 });

@@ -151,3 +151,78 @@ small{font-size:13px}
 @media(prefers-reduced-motion:reduce){#spB.full{animation:none}}
 @media(max-width:400px){#board{left:10px;transform:none}}
 @media(max-height:700px){#result .ttl{font-size:38px;margin-bottom:-6px}#result .box{padding:12px;gap:8px}#result .btn{min-height:46px;font-size:18px}#result .stat div{padding:5px 4px}.new img{width:44px;height:44px}.new b{font-size:15px!important}}
+
+/* ---- 読みやすさ: 白文字は濃い桃色に、小さい字は15px以上に ---- */
+:root{--pinkT:#d6336c}
+small{font-size:14px}
+.btn.main,.card.now .tag,#spB.full #spT{background:var(--pinkT)}.btn.main{box-shadow:0 6px 0 #97214b}.btn.main:active{box-shadow:0 2px 0 #97214b}
+.stat div,.mid,#spT,.card p,.bar,.tag,.bub .info{font-size:15px}
+.btn small{display:block;font:700 14px/1.35 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif}
+.btn.sm{min-height:56px;font-size:19px}
+.lbl{font:400 18px/1.3 var(--pop);padding-top:6px}.lbl small{font:700 14px/1.3 "M PLUS Rounded 1c",sans-serif}
+.note{font-size:15px;line-height:1.55;background:var(--soft);border-radius:16px;padding:10px 14px}
+#title .menu .btn{justify-content:center}#title .menu .main{justify-content:space-between;text-align:left;font-size:24px;padding-left:22px}
+#title .row .btn{min-height:60px;padding:6px 4px;white-space:nowrap}#title .four{gap:8px}#title .row.four .btn{font-size:15px;min-height:50px;padding:4px 0;border-radius:18px}
+.dots{display:inline-flex;gap:5px}.dots u{width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.35);box-shadow:inset 0 0 0 3px #fff}.dots u.on{background:var(--sun)}
+.box .dots u{background:var(--soft);box-shadow:inset 0 0 0 3px #d9c6c2}.box .dots u.on{background:var(--sun);box-shadow:inset 0 0 0 3px #e09a00}
+.ask1{margin-bottom:12px;padding:14px;gap:10px;text-align:center}.ask1 .btn{font-size:15px;min-height:48px;padding:4px 6px}.ask1 b{font-size:17px}
+.seg{display:flex;background:var(--soft);border-radius:18px;padding:4px;gap:4px}.seg.wrap{flex-wrap:wrap}.seg.wrap button{flex:1 1 30%}
+.seg button{flex:1;min-height:48px;border-radius:15px;font:400 16px/1.2 var(--pop);padding:6px 2px}.seg button small{display:block;font:700 13px/1.25 "M PLUS Rounded 1c",sans-serif;padding-top:2px}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.tabs{margin-bottom:12px;flex:none}.tabs button{font-size:14px}
+#duo .btn.main{flex:none;margin-top:8px}
+#duo .grid{grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.card.dr{background:#fff;box-shadow:inset 0 0 0 3px var(--soft);padding:12px 14px;min-height:76px}.card.kame{background:#fff0b8}.card.end{background:color-mix(in srgb,var(--sky) 35%,#fff);padding-left:18px}
+.lv{display:flex;gap:4px;flex:none}.lv i{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font:400 14px/1 var(--pop);font-style:normal;border:3px dashed #cdbab6;color:#7d6668}
+.lv i.on{border:3px solid #c6283f;color:#c6283f;transform:rotate(-10deg);background:#fff}
+.word{background:#fff;border-radius:18px;padding:12px 16px}.word h3{font:400 18px/1.3 var(--pop)}.word p{font-size:16px;line-height:1.55}.word .tip{color:#a32a55;font-size:15px}
+.ranks{background:#fff;border-radius:18px;padding:12px 16px;display:grid;gap:8px}.ranks div{display:grid;grid-template-columns:8.2em 1fr 6em;gap:8px;align-items:center;font-size:15px}.ranks i{height:12px;border-radius:9px;background:linear-gradient(90deg,var(--leaf) calc(var(--v)*20%),rgba(58,36,48,.14) 0)}.ranks b{text-align:right}
+/* ルール判定 */
+#ask,#done,#review,#card{justify-content:flex-end;gap:10px}
+#ask{pointer-events:none}.sheet2{pointer-events:auto;background:var(--paper);border-radius:28px;padding:14px 16px 16px;display:grid;gap:12px;box-shadow:0 6px 0 rgba(58,36,48,.16)}
+.qh{display:flex;align-items:center;gap:10px;font-size:15px}.qh b{flex:1}.qh .round{width:44px;height:44px}
+.sheet2 .q{font:800 19px/1.55 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif}
+.ans{display:flex;gap:10px}.ans .btn{flex:1;min-height:64px;background:var(--sun);padding:6px}.ans .btn+.btn{background:#8fd9ff}.ans .btn+.btn+.btn{background:#fff}
+.why{display:flex;gap:10px;align-items:center;background:#fff;border-radius:20px;padding:10px 14px 10px 8px}.why img{width:56px;height:56px;flex:none}.why p{font-size:16px;line-height:1.55}.why b{display:block;font:400 17px/1.4 var(--pop)}
+.why.good{background:#e2f7e0}.why.fix{background:#fff0b8;padding-left:16px}
+.sheet2 .row .btn{min-height:52px}
+.rev{gap:10px;padding:14px}.rh{display:flex;justify-content:center;align-items:center;gap:22px}.rh>b{font:400 34px/1 var(--pop)}.rev .row .btn{font-size:16px;min-height:54px;padding:6px}
+.nums{display:grid;gap:4px;max-height:38vh;overflow-y:auto;touch-action:pan-y}.nums div{display:flex;justify-content:space-between;gap:10px;background:#fff;border-radius:12px;padding:6px 14px;font-size:15px}.nums .g b{color:#1d7a34}.nums .b b{color:#b3245a}
+.court{background:var(--ink);color:#fff;border-radius:22px;padding:18px;text-align:center;display:grid;gap:8px}.court b{font:400 22px/1.45 var(--pop);color:#ffe14a}.court span{font-size:14px;line-height:1.5}
+.point{text-align:center;background:#fff;border-radius:18px;padding:10px;font-size:17px}
+#done .ttl,#review .ttl,#card .ttl{font-size:clamp(32px,10.5vw,54px)}
+/* 試合中 */
+#talk{top:calc(var(--top) + 74px)}#talk p{font-size:16px;line-height:1.45;background:#fff}
+#hint{font-size:19px;padding:8px 14px}
+#rally{top:calc(var(--top) + 146px);right:14px;font-size:14px;background:rgba(58,36,48,.72);border-radius:16px;padding:6px 10px;text-shadow:none}#rally b{font-size:30px}
+#toast{top:auto;bottom:calc(var(--bot) + 118px);transform:translate(-50%,300px)}
+.round{width:48px;height:48px}#pauseB::after,#spB::after{content:"";position:absolute;inset:-6px;border-radius:50%}
+#spB{width:84px;height:84px;right:max(10px,env(safe-area-inset-right,0px));bottom:calc(var(--bot) + 14px)}#spB img{width:60px;height:60px}
+.left #spB{right:auto;left:max(10px,env(safe-area-inset-left,0px))}.left #tip{left:108px;right:14px}.left #rally{right:auto;left:14px}
+.duo .side img{width:40px;height:40px}.duo .side img+img{margin-left:-12px}.duo .side svg,.duo #spB{display:none}.duo #tip,.dojo #tip{right:16px;left:16px}.duo .side b{font-size:30px}
+.duo .mid{font:400 19px/1.1 var(--pop);min-width:4.4em}
+#call{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%) scale(.7);opacity:0;transition:.15s;text-align:center;background:var(--ink);color:#fff;border-radius:26px;padding:12px 26px;white-space:nowrap}#call.on{opacity:1;transform:translate(-50%,-50%)}#call b{display:block;font:400 44px/1.1 var(--pop);color:#ffe14a;letter-spacing:.04em}#call span{font-size:16px}
+.say{position:absolute;left:0;top:0;background:#fff;color:var(--ink);border-radius:16px;padding:5px 12px;font:800 16px/1.4 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;white-space:nowrap;box-shadow:0 3px 0 rgba(58,36,48,.2)}
+#drill{position:fixed;left:0;right:0;top:calc(var(--top) + 8px);padding:0 10px;display:flex;gap:8px;align-items:flex-start;pointer-events:none;max-width:560px;margin:auto}
+#drill>div{flex:1;background:#fff;border-radius:20px;padding:8px 14px;box-shadow:0 5px 0 rgba(58,36,48,.18);font-size:14px;line-height:1.4}#drill b{font:400 17px/1.3 var(--pop);display:flex;justify-content:space-between;align-items:center}#drill p{display:flex;gap:4px;padding-top:4px}
+#drill i{flex:1;height:20px;max-width:34px;border-radius:7px;background:var(--soft);font:800 14px/20px sans-serif;text-align:center;color:#fff}#drill i.ok{background:#1f8a3b}#drill i.ng{background:#8d7f86}
+#pauseB2{pointer-events:auto;flex:none}
+#choice{position:fixed;left:0;right:0;bottom:calc(var(--bot) + 22px);display:flex;gap:12px;padding:0 16px;max-width:560px;margin:auto;pointer-events:none}#choice .btn{flex:1;min-height:84px;font-size:26px;pointer-events:auto;touch-action:none}
+.dojo #board,.dojo #rally,.dojo #pauseB,.dojo #call,.dojo #spB{display:none}
+.dojo #tip{bottom:calc(var(--bot) + 20px)}
+body:has(#drill:not([hidden])) #board,body:has(#drill:not([hidden])) #rally,body:has(#drill:not([hidden])) #pauseB,body:has(#drill:not([hidden])) #call{display:none}
+body:has(#drill:not([hidden])) #talk{top:calc(var(--top) + 104px)}
+@media(max-height:700px){#title .logo{font-size:38px}#title .menu{gap:8px}#title .menu .btn{min-height:46px}#title .menu .main{min-height:58px;font-size:21px}#review .ttl,#done .ttl,#card .ttl{font-size:30px}.sheet2{padding:10px 12px;gap:8px}.sheet2 .q{font-size:17px}.why p{font-size:15px;line-height:1.45}.why img{width:44px;height:44px}.rev{padding:10px;gap:8px}.rev .row .btn{min-height:46px}}
+@media(max-width:374px){.duo .side img{width:32px;height:32px}.duo .side b{font-size:24px}.duo .mid{font-size:16px;min-width:3.8em}.seg button{font-size:14px}#title .row .btn{font-size:15px}}
+/* 通知: 試合中は下、画面が開いている間は上 */
+body:not(.match):not(.duo):not(.endless):not(.lesson):not(.dojo) #toast{bottom:auto;top:calc(var(--top) + 10px);transform:translate(-50%,-200px)}
+body:not(.match):not(.duo):not(.endless):not(.lesson):not(.dojo) #toast.on{transform:translate(-50%,0)}
+.sheet2 .row .btn,.rev .row .btn{white-space:nowrap;padding:6px 4px}
+@media(max-width:374px){.sheet2 .row .btn,.rev .row .btn{font-size:15px}}
+/* 横向きのスマホ */
+#rot{display:none}
+@media(orientation:landscape) and (max-height:480px){
+  body:not([data-wide]) #rot{display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;position:fixed;inset:0;z-index:90;background:var(--paper);text-align:center;font-size:17px;line-height:1.6}#rot b{display:block;font:400 26px/1.5 var(--pop)}#rot .btn{padding:0 28px}
+  #title,#ask,#done,#review,#card,#pause{justify-content:flex-start!important;overflow-y:auto;touch-action:pan-y;pointer-events:auto}#title>.menu,#title>.ask1,#ask>*,#done>:first-child,#review>:first-child,#card>:first-child{margin-top:auto}#title .sp{display:none}#title>.menu{margin-top:12px}
+  #ask{width:52vw;margin-left:auto;margin-right:0}
+}
