@@ -2,6 +2,7 @@
 'use strict';
 const test = require('node:test'), assert = require('node:assert');
 const { Score } = require('../js/score.js'), { Run } = require('../js/run.js'), { COURT } = require('../js/sim.js'), { play, rngOf } = require('./bot.js');
+const D = require('../js/data.js');
 const { SHOTS, MOVES, standScene, STAND_N } = require('../js/drills.js'), { QUIZ, WORDS, CATS } = require('../js/quiz.js'), coach = require('../js/coach.js');
 const sig = s => [s.pts.join('-'), s.srv, s.sn].join(' ');
 
@@ -57,4 +58,22 @@ test('シングルスの1点ごとの説明は、起きたことと合ってい�
 });
 test('画面の言葉に、なくなった操作(タップ・フリック・輪・ジャスト)が残っていない', () => {
   const fs = require('node:fs'), path = require('node:path'), dir = path.join(__dirname, '../js'); for (const f of fs.readdirSync(dir)) { const s = fs.readFileSync(path.join(dir, f), 'utf8').replace(/パドルタップ/g, ''), m = s.match(/.{0,20}(フリック|タップ|ジャスト|輪が重な|青い輪|輪っか).{0,20}/); assert.ok(!m, `${f}: ${m && m[0]}`); }
+});
+
+const cup = (i, lap, side, me, chars, pal, o) => { const c = D.cast(i, me, chars, pal); return D.cupOpts(i, lap, 0, side, Object.assign({ me: D.CHARS[me].me, special: [D.CHARS[me].special, D.CHARS[c.foes[0]].special], style: [me, c.foes[0], c.mate, c.foes[1]].map(k => D.NATURE[k]) }, o)); };
+test('大会の顔ぶれ: 4匹はいつも別々で、味方は仲間の中から選ばれる', () => {
+  const all = Object.keys(D.CHARS); assert.equal(D.CUP.length, 7); for (let i = 0; i < 7; i++) for (const me of all) for (const pal of [null].concat(all)) for (const chars of [['ham'], ['ham', 'usa', 'pen'], all]) {
+    const c = D.cast(i, me, chars, pal), four = [me, c.mate, c.foes[1]]; assert.equal(new Set(four).size, 3, `${i} ${me} ${pal} ${four}`); assert.ok(!four.slice(1).includes(c.foes[0]), `${i} ${me} ${pal}`); assert.equal(c.foes[0], D.CUP[i].foe);
+    const ok = D.pals(i, me, chars); if (ok.length) assert.ok(ok.includes(c.mate)); else assert.ok(c.helper); if (ok.includes(pal)) assert.equal(c.mate, pal);
+  }
+});
+test('大会(ダブルス)は、どの回戦・どのキャラクターでも最後まで終わる', () => {
+  const ids = Object.keys(D.CHARS); let sp = [0, 0]; for (let i = 0; i < 7; i++) for (const lap of [0, 1]) { const me = ids[(i * 3 + lap) % 8], r = play(cup(i, lap, i % 3 === 2, me, ids, null, { first: lap }), lap ? '上級' : '中級', 500 + i * 7 + lap, e => { if (e.type === 'hit' && e.id === 'special') sp[e.side]++; if (e.type === 'hit') assert.ok(!(e.side && e.id === 'special' && e.by !== 1), 'ひっさつは相手の1人目だけ'); }); assert.ok(r.over, `${i} ${lap}`); for (const a of r.sim.a) assert.ok(Number.isFinite(a.x + a.z)); assert.ok(!coach.report(r.sim, {}, true).few || r.sim.log.length < 40); }
+  assert.ok(sp[0] > 5 && sp[1] > 5, `ひっさつ 自分${sp[0]} 相手${sp[1]}`);
+});
+test('フリー対戦のダブルスでは、ひっさつは使えない', () => {
+  const s = new Run({ target: 7, lv: [null, '3.0', '3.0', '3.0'] }); s.gauge[0] = 100; s.state = 'rally'; assert.equal(s.press('special'), null); const { sim } = play(D.duoOpts('3.5', { target: 5 }), '中級', 77); assert.equal(sim.stats.special, 0); assert.deepEqual(sim.gauge, [0, 0]);
+});
+test('味方の方へ来た球でも、近くまで走ってボタンを押せば自分が打てる。押さなければ味方が打つ', () => {
+  for (const mine of [true, false]) { const s = new Run({ mode: 'duo', target: 99, lv: [null, '3.5', '4.5', '3.5'], rng: rngOf(3) }); s.startRally(); s.o.drill = true; s.drill({ me: mine ? [0.8, 3.8] : [-1.6, 5.2], mate: [1.7, 5.4], foes: [[-1.5, -2.6], [1.5, -2.6]], shot: 7, from: [0.5, 0.8, -2.4], to: [1.5, 4.2], T: 1.5, margin: 0.5 }); s.o.drill = false; assert.ok(s.makePlan(2)); s.own[0] = s.a[2]; if (mine) s.press('drive'); let by = -1; for (let i = 0; i < 500 && by < 0; i++) { s.step(1 / 120); for (const e of s.drain()) if (e.type === 'hit' && e.side === 0) by = e.by; } assert.equal(by, mine ? 0 : 2); }
 });

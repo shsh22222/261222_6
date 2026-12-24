@@ -19,7 +19,7 @@
     get idle() { return Math.hypot(this.st.x, this.st.z) < 0.15; }
     press(kind) {
       if (this.state === 'serve') { if (this.sv === 0) { this.toss = Math.max(this.toss, 0); this.arm = null; return 'serve'; } }
-      if (kind === 'special' && (this.gauge[0] < 100 || !this.solo)) return null;
+      if (kind === 'special' && (this.gauge[0] < 100 || !this.fun)) return null;
       const was = this.arm; this.arm = { kind, at: this.t, held: true }; this.emit('arm', { kind, again: !!was && this.planted }); return 'arm';
     }
     release(kind) {
@@ -84,12 +84,14 @@
       if (!this.planted && this.early()) return this.foul('twobounce');
       if (!this.planted) {
         const L = this.local(), Z = this.zone, far = Z && Math.hypot(Z.bx - a.x, Z.bz - a.z) > 0.9;
-        if (L && (this.idle || L.t - this.t < 0.3 || !far || high(Z.y) + 0.3 <= L.sc + 0.25)) { a.plan = L; a.hand = L.hand; this.planted = true; this.emit('plant', {}); }
+        if (L && (this.idle || L.t - this.t < 0.3 || !far || high(Z.y) + 0.3 <= L.sc + 0.25)) { a.plan = L; a.hand = L.hand; this.planted = true; this.emit('plant', {}); this.take(); }
         else if (!L && this.t - this.foeT > 0.2) { const p = this.reach1(); if (p) { if (!p.b && a.z < K + 0.1) return this.foul('kitchen'); const hand = p.x >= a.x ? 1 : -1; a.hand = hand; a.plan = { t: p.t, x: p.x, y: p.y, z: p.z, bx: p.x - hand * 0.75, bz: Math.max(p.z + 0.1, p.b ? 0.4 : K + 0.2), hand, margin: -0.2, vol: !p.b, v: p.v }; this.planted = this.lunge = true; this.stats.dive++; this.emit('lunge', { x: a.x, z: a.z }); } }
       }
       if (this.planted && this.t >= a.plan.t) { this.hitMe(); return true; }
       return false;
     }
+    /* 味方の球に自分が入って構えたら、味方はゆずって空いた所をうめる */
+    take() { const o = this.own[0]; if (this.solo || this.o.drill || !o || !o.i) return; o.plan = null; this.own[0] = this.a[0]; this.formRecv(0); this.emit('take', {}); }
     /* ツーバウンドルール: サーブとリターンが、弾む前に手の届く所を通ったか。弾む場所より前に立ってボタンを押していると、打ってしまう */
     early() {
       if (this.rally > 2) return false; const a = this.a[0], b = this.ball, L = this.land; if (b.bounces || !L || b.y < 0.25 || b.y > 2.2 || b.z < 0.2) return false;
@@ -119,7 +121,7 @@
       this.resetBall(b, 0); b.c = ch; x = ax * 2.75 + (1 - t) * this.rnd(-0.35, 0.35);
       const done = (look, name) => {
         this.stats.hits++; if (q === 3) this.stats.perfect++; if (chance) this.stats.chance++; if (name === 'smash') this.stats.smash++; this.combo = q === 3 ? this.combo + 1 : q === 2 ? this.combo : 0; this.stats.best = Math.max(this.stats.best, this.combo); if (dive) a.vz *= 0.25; else this.knock(a, pw * 0.8);
-        if (this.mode === 'endless') { this.points += q === 3 ? 2 : 1; this.emit('score', {}); } if (this.solo && kind !== 'special') this.addGauge(0, (5 + 7 * ch + (chance ? 5 : 0)) * this.me.gauge);
+        if (this.mode === 'endless') { this.points += q === 3 ? 2 : 1; this.emit('score', {}); } if (this.fun && kind !== 'special') this.addGauge(0, (5 + 7 * ch + (chance ? 5 : 0)) * this.me.gauge * (this.solo ? 1 : 1.05)); // ダブルスは打つ回数が半分ほど
         const held = this.arm.held, k = this.arm.kind; this.record(a, look, name, q, l, { out, why, input: kind, margin: p.margin, vol: c.vol, y: c.y, v: c.v, c: ch, chance }); a.dive = dive ? 0.42 : 0; a.nv = c.vol ? 0.35 : 0;
         this.arm = held ? { kind: k, at: this.t, held: true } : null; this.ch = 0; this.planted = this.lunge = false; this.afterHit(a);
       };
@@ -149,7 +151,7 @@
     endRally(winner, reason, by) {
       if (this.state !== 'rally') return; this.planted = this.lunge = false; this.ch = 0; this.arm = null; this.zone = null;
       if (this.mode === 'endless') { this.state = 'dead'; this.stateT = 0; for (const a of this.a) { a.plan = null; a.tx = a.x; a.tz = a.z; } if (winner === 1) this.lives--; this.emit('point', { winner, reason, by, who: this.ball.by, rally: this.rally, hot: false, pts: 1, shots: this.cur, last: this.cur[this.cur.length - 1] }); if (this.over()) this.emit('over', { winner: 1 }); return; }
-      if (this.solo && !this.o.drill) { if (this.rally >= 12) this.addGauge(winner, 100); this.addGauge(1 - winner, 12); } super.endRally(winner, reason, by);
+      if (this.fun && !this.o.drill) { if (this.rally >= 12) this.addGauge(winner, this.solo ? 100 : 30); this.addGauge(1 - winner, 12); } super.endRally(winner, reason, by);
     }
     over() { return this.mode === 'endless' ? this.lives <= 0 : super.over(); }
     matchPoint() { return this.mode === 'endless' ? -1 : super.matchPoint(); }

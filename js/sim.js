@@ -113,7 +113,7 @@
       b.hitter = side; b.bounces = 0; b.ax = 0; b.g2 = 0; b.e = F.E; b.k = F.K; b.s = 0; b.special = null; b.pw = 0; b.stopAt = 0; b.hold = 0; b.fakes = null;
       if (b.y < 0.16) b.y = 0.16;
     }
-    /* ひっさつショット(シングルスの大会だけ)。x=ねらう左右 */
+    /* ひっさつショット(大会だけ)。x=ねらう左右 */
     fireSpecial(side, x) {
       const b = this.ball, s = side ? -1 : 1, id = this.special[side], sp = SPECIALS[id]; this.gauge[side] = 0; if (side === 0) this.stats.special++;
       x = clamp(x, -2.7, 2.7); let z = -s * 5.2, T = sp.T || Math.max(0.45, (Math.abs(b.z) + 5.2) / sp.sp);
@@ -165,7 +165,7 @@
         this.emit('bounce', { x: b.x, z: b.z, n: b.bounces, inn });
         if (b.bounces === 1) {
           if (b.fakes) { b.fakes = null; this.emit('reveal', {}); }
-          const vic = this.a[1 - b.hitter], sp = b.special && SPECIALS[b.special];
+          const vic = this.a.filter(o => o.side !== b.hitter).sort((p, q) => Math.hypot(p.x - b.x, p.z - b.z) - Math.hypot(q.x - b.x, q.z - b.z))[0], sp = b.special && SPECIALS[b.special]; // 近い方が受ける
           if (b.z * hs > 0) return this.endRally(1 - b.hitter, 'net', b.hitter);
           if (!inn || !this.boxOK(b)) return this.endRally(1 - b.hitter, 'out', b.hitter);
           if (sp && sp.slow) { vic.slow = sp.slow; this.emit('slow', { side: vic.side, id: b.special }); }

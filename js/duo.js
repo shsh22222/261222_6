@@ -11,11 +11,11 @@
   const LOOK = { drop: 'dink', reset: 'dink', dink: 'dink', deep: 'slice', drive: 'drive', speedup: 'drive', counter: 'drive', smash: 'smash', lob: 'lob', float: 'float' };
 
   class Duo extends Sim {
-    /* o: {target, rally, first, tempo, me, lv:[,相手1,味方,相手2] (LEVELSの名前), style:[..], solo:{相手の強さ ai, speed}, drill, rng} */
+    /* o: {target, rally, first, tempo, me, lv:[,相手1,味方,相手2] (LEVELSの名前), style:[..], solo:{相手の強さ ai, speed}, drill, fun:ひっさつあり, foeG:相手のゲージのたまりやすさ, rng} */
     constructor(o) {
-      super(Object.assign({ mode: 'duo', A: 11 }, o)); this.solo = !!o.solo; if (this.solo) this.ai = Object.assign({}, Solo.AI, o.solo.ai);
+      super(Object.assign({ mode: 'duo', A: 11 }, o)); this.solo = !!o.solo; this.fun = this.solo || !!o.fun; if (this.solo) this.ai = Object.assign({}, Solo.AI, o.solo.ai);
       this.lvs = (o.lv || [null, '3.0', '3.5', '3.0']).map(k => (k ? T.LEVELS[k] : null));
-      this.a = (this.solo ? [0, 1] : [0, 1, 2, 3]).map(i => { const L = this.solo ? null : this.lvs[i], v = i ? (this.solo ? o.solo.speed || 5 : L.spd + 0.35) : this.me.speed * (this.solo ? 1 : 0.86); return Object.assign(this.actor(i % 2, v), { i, lv: L, st: Object.assign({ atk: 1, lob: 0, drive: 0, dink: 0, wild: 0, poach: 0, rush: 1 }, (o.style || [])[i]) }); });
+      this.a = (this.solo ? [0, 1] : [0, 1, 2, 3]).map(i => { const L = this.solo ? null : this.lvs[i], v = i ? (this.solo ? o.solo.speed || 5 : L.spd + 0.35) : this.me.speed * (this.solo ? 1 : 0.9); return Object.assign(this.actor(i % 2, v), { i, lv: L, st: Object.assign({ atk: 1, lob: 0, drive: 0, dink: 0, wild: 0, poach: 0, rush: 1 }, (o.style || [])[i]) }); });
       this.sc = new Score({ doubles: !this.solo, rally: this.solo || o.rally, target: o.target || 11, cap: o.cap || 0, first: o.first || 0 }); this.score = this.sc.pts;
       this.log = []; this.pts = []; this.foot = []; this.cur = []; this.own = [null, null]; this.arr = 0; this.goal = null; this.serveT = this.solo ? 1.3 : 1.7; this.go = null;
     }
@@ -73,6 +73,7 @@
     choose(t) {
       if (this.solo) { const o = this.a[t]; this.own[t] = o; this.makePlan(o.i); if (t) Solo.decide(this); return; }
       const c = this.pair(t), s = t ? -1 : 1, b = this.ball; this.own[t] = null; this.call = null;
+      if (t && this.mode === 'lesson') { for (const o of c) { o.plan = null; o.tx = o.x; o.tz = o.z; } return; } // 練習では、打った球が落ちるのを見せる
       const plans = c.map(o => (this.rally === 1 && o.i !== this.rv ? ((o.plan = null), null) : this.makePlan(o.i)));
       const out = this.land && !this.inCourt(this.land.x, this.land.z) && this.land.z * s > 0;
       let pick = null, mid = false;
@@ -90,6 +91,7 @@
         const n = this.rally === 1 ? this.a[this.rv] : c.slice().sort((p, q) => Math.hypot(p.x - this.land.x, p.z - this.land.z) - Math.hypot(q.x - this.land.x, q.z - this.land.z))[0];
         for (const o of c) if (o !== n) { o.tx = o.x; o.tz = o.z; }
       }
+      if (b.special && pick && pick.lv && this.rng() > clamp((t ? 0.1 : 0.35) + pick.lv.leaveOut * 0.35 + S.SPECIALS[b.special].def, 0, 0.9)) pick = null; // ひっさつは、追いかけても取れないことがある
       for (const o of c) if (o !== pick) o.plan = null;
       this.own[t] = pick; if (pick) this.emit('mine', { i: pick.i, side: t, mid, vol: pick.plan.vol });
     }
@@ -153,6 +155,8 @@
     hitBot(a) {
       if (this.solo) return Solo.hit(this, a);
       const b = this.ball, s = a.side ? -1 : 1, L = a.lv, st = a.st, p = a.plan, c = this.ctx(a), l = T.light(c), r = this.rng(), shot = c.shot;
+      if (this.fun && a.side) this.addGauge(1, 5 * (this.o.foeG || 1));
+      if (this.fun && a.i === 1 && this.gauge[1] >= 100 && this.rally > 3 && p.margin > 0 && !this.o.drill) { const pwr = b.pw; this.resetBall(b, 1); this.fireSpecial(1, this.a[this.rng() < 0.7 ? 0 : 2].x + this.rnd(-1.3, 1.3)); this.knock(a, pwr); this.record(a, 'special', 'special', 2, l, { margin: p.margin, vol: c.vol, y: c.y, v: c.v }); return this.afterHit(a); } // 相手の1人目だけが使う
       const pw = b.pw, easy = c.vol && c.z < 3.2 && c.y > 0.85 ? CHEST : 1, stress = (clamp(1 - p.margin / 0.45, 0, 1) + clamp((c.v - 11) / 8, 0, 0.8) + 0.3 * pw) * easy, hard = 1 + 1.1 * stress; // 速くても、胸の高さに来た球は返しやすい。足元なら難しい
       let id, miss, flt = 0;
       const attack = (pr, hit, soft) => (this.rng() < clamp(pr * st.atk, 0, 0.97) ? hit : soft);

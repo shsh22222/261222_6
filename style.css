@@ -189,7 +189,7 @@ small{font-size:14px}
 #toast{top:auto;bottom:calc(var(--bot) + 118px);transform:translate(-50%,300px)}
 .round{width:48px;height:48px}#pauseB::after{content:"";position:absolute;inset:-6px;border-radius:50%}
 .left #rally{right:auto;left:14px}
-.duo .side img{width:40px;height:40px}.duo .side img+img{margin-left:-12px}.duo .side svg{display:none}.duo .side b{font-size:30px}
+.duo .side img{width:40px;height:40px}.duo .side img+img{margin-left:-12px}.duo:not(.fun) .side svg{display:none}.duo .side b{font-size:30px}
 .duo .mid{font:400 19px/1.1 var(--pop);min-width:4.4em}
 #call{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%) scale(.7);opacity:0;transition:.15s;text-align:center;background:var(--ink);color:#fff;border-radius:26px;padding:12px 26px;white-space:nowrap}#call.on{opacity:1;transform:translate(-50%,-50%)}#call b{display:block;font:400 44px/1.1 var(--pop);color:#ffe14a;letter-spacing:.04em}#call span{font-size:16px}
 .say{position:absolute;left:0;top:0;background:#fff;color:var(--ink);border-radius:16px;padding:5px 12px;font:800 16px/1.4 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;white-space:nowrap;box-shadow:0 3px 0 rgba(58,36,48,.2)}
@@ -228,7 +228,7 @@ body.quiet #pad{opacity:0}
 .key.dink{--s:80;--x:158;--y:54;--c:#1d74dd}
 .key.slice{--s:74;--x:142;--y:142;--c:#0f8a52}
 .key.lob{--s:74;--x:52;--y:172;--c:#ffc21a;color:#3a2430}
-.key.special{--s:68;--x:44;--y:246;--c:#fff;color:#3a2430;display:none}.match .key.special.full{display:grid}.side.me svg{right:auto;left:-3px}
+.key.special{--s:68;--x:44;--y:246;--c:#fff;color:#3a2430;display:none}.key.special.full{display:grid}.side.me svg{right:auto;left:-3px}
 .key.special img{width:calc(48*var(--u));height:calc(48*var(--u));filter:grayscale(1);opacity:.55}.key.special span{position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);background:#fff;border-radius:99px;padding:1px 8px;opacity:.75}
 .key.special.full{background:var(--sun);animation:pulse .5s infinite alternate}.key.special.full img{filter:none;opacity:1}.key.special.full span{opacity:1;background:var(--pinkT);color:#fff}
 .key.good{box-shadow:inset 0 0 0 4px #fff,0 0 0 6px var(--c),0 0 0 10px #fff;animation:good .42s infinite alternate}
@@ -253,3 +253,18 @@ body.tip #talk{opacity:0}
 #lines{position:fixed;inset:-20%;opacity:0;pointer-events:none;background:repeating-conic-gradient(from 3deg at 50% 46%,#fff 0 1.1deg,transparent 1.1deg 5deg,rgba(255,255,255,.7) 5deg 5.6deg,transparent 5.6deg 12.5deg);-webkit-mask:radial-gradient(closest-side at 50% 46%,transparent 58%,#000 92%);mask:radial-gradient(closest-side at 50% 46%,transparent 58%,#000 92%)}
 .f small{font-size:.5em}
 .seg.wrap.two button{flex:1 1 46%}
+/* ダブルスの大会 */
+.two{display:flex;flex:none}.two img{width:62px;height:62px}.two img+img{margin-left:-26px}
+#title .menu .main .two{position:absolute;right:4px;bottom:-2px}#title .menu .main .two img{position:static;width:74px;height:74px;margin:0}#title .menu .main .two img+img{margin-left:-30px}
+#title .menu .main{padding-right:132px}
+.pals{grid-template-columns:auto 1fr;align-items:center;gap:4px 12px;padding:10px 14px}.pals>b{font:400 17px/1.2 var(--pop)}.pals small{grid-column:2;font-size:14px;font-weight:700}
+.pl{display:flex;gap:6px;overflow-x:auto}.pl .cell{width:50px;height:50px;flex:none;padding:3px;border-radius:15px}
+.rev .quip{text-align:center;font-size:17px;font-weight:800;line-height:1.45}.rev .note{text-align:center}
+.card .two+.t h3{white-space:nowrap}
+@media(max-width:374px){.two img{width:50px;height:50px}.two img+img{margin-left:-22px}.card .two+.t h3{font-size:16px}.card .two+.t p{white-space:nowrap;font-size:14px}}
+@media(orientation:landscape) and (max-height:560px){#vs>*{width:47%;margin-left:auto;margin-right:0}#vs .btn{min-height:46px}#vs{gap:8px}}
+@media(orientation:landscape) and (max-height:520px){#review .box{grid-template-columns:1fr 1fr;align-items:center;gap:8px 10px;padding:12px}#review .nums{grid-column:1/3}#review .quip{font-size:15px}#review .note{margin:0}#review .row .btn{min-height:46px}#review .why img,#review .new img{width:44px;height:44px}#review .why p{font-size:14px;line-height:1.45}#review .box>:last-child:nth-child(even){grid-column:auto}}
+@media(orientation:landscape) and (max-height:520px){#rally{right:auto;left:14px;top:14px}}
+.duo.fun .side svg{width:46px;height:46px}.duo.fun .side.foe svg{right:25px}
+@media(max-width:374px){.duo.fun .side svg{width:38px;height:38px}.duo.fun .side.foe svg{right:17px}}
+@media(orientation:landscape) and (max-height:520px){.left #rally{left:auto;right:14px}}

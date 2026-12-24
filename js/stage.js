@@ -250,7 +250,7 @@
     camera(dt, px, foc) {
       const c = this.cam, P = this.camPos, L = this.camLook; let tp, tl, fov = 36, k = 1 - Math.pow(0.02, dt);
       if (this.mode === 'focus' && foc) { const a = foc.a || 0, d = (foc.d || 7.5) * Math.max(1, 0.62 / this.aspect); tp = V(foc.x + Math.sin(a) * d, foc.y + (foc.h === undefined ? 1.6 : foc.h), foc.z + Math.cos(a) * d); tl = V(foc.x, foc.y + (foc.ly || 0), foc.z); k = foc.snap ? 1 : 1 - Math.pow(0.0025, dt); foc.snap = false; }
-      else { const q = this.view; this.follow += (clamp(px, -3.6, 3.6) * 0.2 - this.follow) * (1 - Math.pow(0.03, dt)); tp = V(this.follow, Math.sin(q.pitch) * q.d, Math.cos(q.pitch) * q.d + q.oz); tl = V(this.follow * 0.9, 0, q.oz); if (this.mode === 'snap') { k = 1; this.mode = 'play'; } }
+      else { const q = this.view; this.follow += (clamp(px, -3.6, 3.6) * 0.2 + Math.sign(px) * clamp(Math.abs(px) - 2.6, 0, 1.6) * 0.85 - this.follow) * (1 - Math.pow(0.03, dt)); tp = V(this.follow, Math.sin(q.pitch) * q.d, Math.cos(q.pitch) * q.d + q.oz); tl = V(this.follow * 0.9, 0, q.oz); if (this.mode === 'snap') { k = 1; this.mode = 'play'; } }
       P.lerp(tp, k); L.lerp(tl, k); this.punch *= Math.pow(0.004, dt); this.shake *= Math.pow(0.0025, dt);
       const s = M.calm ? 0 : this.shake; c.position.copy(P).add(tmpS.set(rand(-s, s), rand(-s, s), 0)); c.fov = fov - (M.calm ? 0 : this.punch); c.lookAt(L); c.updateProjectionMatrix(); c.updateMatrixWorld();
     }

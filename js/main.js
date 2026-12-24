@@ -34,8 +34,8 @@
   /* ---- タイトル ---- */
   function home() {
     clearScene(); W.setStage(['meadow', 'ice', 'pond', 'roof', 'bamboo', 'festival', 'sky'][save.lap ? 6 : Math.min(save.step, 6)]); W.net.visible = false;
-    const me = put(save.char, { x: 0, z: 3.2, face: 0.12 }, { paddle: save.paddle }); me.ch.play('wave');
-    const rest = Object.keys(D.CHARS).filter(k => k !== save.char); const spots = W.aspect < 0.7 ? [[-1.35, 1.2], [1.4, 1.1], [-1.9, -0.9, 0.5], [1.95, -1, 0.5], [-1.2, -2.6, 0.75], [1.25, -2.7, 0.75], [0, -5, 1.1]] : [[-1.7, 1.5], [1.75, 1.4], [-3, -0.4], [3.05, -0.5], [-1.15, -1.1], [1.2, -1.2], [0, -4.4]]; // 3つめは高さ(ひな壇)
+    const pal = UI.cast(save.step).mate, me = put(save.char, { x: -0.72, z: 3.2, face: 0.16 }, { paddle: save.paddle }); me.ch.play('wave'); const mt = put(pal, { x: 0.78, z: 3.0, face: -0.16, hand: -1 }, { paddle: 'std', big: pal === 'hiyo' ? 1.15 : 1 }); mt.lag = 0.5;
+    const rest = Object.keys(D.CHARS).filter(k => k !== save.char && k !== pal); const spots = W.aspect < 0.7 ? [[-1.75, 0.2, 0.25], [1.8, 0.1, 0.25], [0, -0.6, 0.45], [-1.25, -2.4, 0.8], [1.3, -2.5, 0.8], [0, -5, 1.1]] : [[-2.4, 0.9], [2.45, 0.8], [-3.2, -0.9], [3.25, -1], [0, -0.9], [0, -4.4]]; // 3つめは高さ(ひな壇)
     rest.sort((a, b) => (a === 'hiyo') - (b === 'hiyo')).forEach((k, i) => { const a = put(k, { x: spots[i][0], z: spots[i][1], y: spots[i][2] || 0, face: -spots[i][0] * 0.09 }, { big: k === 'hiyo' ? 1.6 : 1 }); a.lag = i * 0.37; });
     const tall = Math.min(1, W.aspect / 0.62);
     foc = { x: 0, y: 1, z: 2.4, d: 11.2, h: 2.9, ly: -0.2 - (1 - tall) * 0.2 - (innerHeight < 700 ? 0.3 : 0), a: 0, snap: true }; W.mode = 'focus';
@@ -51,19 +51,28 @@
     P.concat(actors.map(a => a.ch)).forEach(drop); actors = []; const pw = power(o.help); S.call = null;
     sim = new Run(Object.assign({ me: pw.me, auto: save.feet === 'auto', warn: Math.max(0, 3 - save.two), special: [D.CHARS[ids[0]].special, (D.CHARS[ids[1]] || {}).special || 'curve'], style: ids.map(k => D.NATURE[k] || {}) }, opt));
     P = ids.map((k, i) => new Char(k, { paddle: i ? 'std' : save.paddle, big: SIZE * (k === 'hiyo' ? (ids.length > 2 ? 1.18 : i ? 1.5 : 1.2) : 1) * (i ? 0.97 : 1.04) })); P.forEach(p => { p.jy = 0; W.scene.add(p.root); });
-    cur = Object.assign({ snd: pw.snd, mpFoe: false, ids, lastWhy: '' }, o); W.setWide(ids.length > 2); UI.quiet(true); UI.show(null); UI.hud(sim.mode, ids[0], D.CHARS[ids[1]] ? ids[1] : 'ham', o.target || '', ids.length > 2 ? ids : null); W.mode = 'snap'; foc = null; ghost(false); UI.keys(NAMES, null, null, 0);
+    cur = Object.assign({ snd: pw.snd, mpFoe: false, ids, lastWhy: '' }, o); W.setWide(ids.length > 2); UI.quiet(true); UI.show(null); UI.hud(sim.mode, ids[0], D.CHARS[ids[1]] ? ids[1] : 'ham', o.target || '', ids.length > 2 ? ids : null); document.body.classList.toggle('fun', sim.fun); W.mode = 'snap'; foc = null; ghost(false); UI.keys(NAMES, null, null, 0);
   }
-  function vs(i) {
-    i = +i; clearScene(); const m = D.LADDER[i]; W.setStage(m.stage); W.net.visible = false; S.play(m.stage);
+  /* 'i'=ダブルスの大会 's'+i=シングルスの大会 */
+  const rd = a => { const solo = /^s/.test(a), i = +String(a).replace('s', ''); return { solo, i, m: (solo ? D.LADDER : D.CUP)[i], pg: solo ? save.solo : save }; };
+  function vs(q) {
+    const { solo, i, m } = rd(q); if (!solo) return vsDuo(i, m); clearScene(); W.setStage(m.stage); W.net.visible = false; S.play(m.stage);
     const a = put(m.foe, { x: 0, z: 1, face: 0.1 }, { paddle: 'std', big: big(m.foe) }); a.ch.play('wave'); a.ch.feel('happy', 2.2);
     const g = m.foe === 'hiyo' ? 1.55 : 1; foc = { x: 0, y: 1.1 * g, z: 1, d: 7.4 * g, h: 0.9, ly: -0.75 * g, a: 0.5, snap: true }; W.mode = 'focus';
-    run((function* () { yield 0.05; foc.a = 0; })()); UI.show('vs', i);
+    run((function* () { yield 0.05; foc.a = 0; })()); UI.show('vs', q);
   }
-  function match(i) {
-    i = +i; clearScene(); const m = D.LADDER[i], help = i === save.step ? Math.min(save.lost, 4) : 0; W.setStage(m.stage); S.play(m.stage);
-    begin({ kind: 'match', i, foe: m.foe, help, target: `${m.target}点先取` }, [save.char, m.foe], D.soloOpts(i, save.lap, help, { first: 0 })); save.tot.games++; store();
+  function vsDuo(i, m) {
+    clearScene(); W.setStage(m.stage); W.net.visible = false; S.play(m.stage); const foes = UI.cast(i).foes, g = m.foe === 'hiyo' ? 1.3 : 1, side = W.aspect > 1.2;
+    foes.forEach((k, n) => { const a = put(k, { x: (n ? 1.0 : -0.8) * g, z: n ? 0.6 : 1.1, face: n ? -0.16 : 0.18, hand: n ? -1 : 1 }, { paddle: 'std', big: k === 'hiyo' ? 1.45 : 1 }); a.lag = n * 0.3; a.ch.play(n ? 'joy' : 'wave'); a.ch.feel('happy', 2.2); });
+    foc = { x: side ? 2.1 * g : 0, y: 1.1 * g, z: 1, d: (side ? 8 : innerHeight < 700 ? 11.6 : 9.6) * g, h: 1, ly: side ? -0.1 : -1.5 * g * Math.max(1, 0.62 / W.aspect), a: side ? 0 : 0.4, snap: true }; W.mode = 'focus'; run((function* () { yield 0.05; foc.a = 0; })()); UI.show('vs', String(i));
+  }
+  function match(q) {
+    const { solo, i, m, pg } = rd(q), help = i === pg.step ? Math.min(pg.lost, 4) : 0; clearScene(); W.setStage(m.stage); S.play(m.stage);
+    if (solo) begin({ kind: 'match', i, foe: m.foe, help, target: `${m.target}点先取` }, [save.char, m.foe], D.soloOpts(i, pg.lap, help, { first: 0 }));
+    else { const c = UI.cast(i), o = D.cupOpts(i, save.lap, help, save.side, { first: 0 }); beginDuo({ kind: 'cup', cup: i, foe: m.foe, foes: c.foes, mate: c.mate, lv: o.lv[1], stage: m.stage, help, helped: !!help, target: `${o.target}点先取` }, o); }
+    save.tot.games++; store();
     run((function* () {
-      sim.startRally(); UI.talk('start', true); UI.banner(i === 6 ? '決勝戦!' : `${i + 1}回戦!`, { color: '#ffd23e' }); S.fx('whistle'); W.stage.crowd.cheer = 1; S.fx('cheer');
+      sim.startRally(); UI.talk('start', true); UI.banner(i === 6 ? '決勝戦!' : `${i + 1}回戦!`, { color: '#ffd23e', at: solo ? 0.42 : 0.6 }); S.fx('whistle'); W.stage.crowd.cheer = 1; S.fx('cheer');
       if (help) { yield 1.2; UI.pop('カメ審判のはからい: 相手は少し控えめ', innerWidth / 2, innerHeight * 0.55, { size: 20, d: 1.8, r: 0 }); }
     })());
   }
@@ -86,8 +95,9 @@
 
   /* ---- 走り方と打ち分けの練習 ---- */
   function lesson(next) {
-    clearScene(); W.setStage('dojo'); S.play('menu'); const foe = 'kame'; begin({ kind: 'lesson', foe }, [save.char, foe], { mode: 'lesson', drill: true, tempo: 0.72, solo: { ai: {} } }); sim.auto = false; sim.state = 'idle'; sim.place(sim.a[0], { x: 0, z: 5.6 }); sim.place(sim.a[1], { x: 0, z: 6.2 });
+    clearScene(); W.setStage('dojo'); S.play('menu'); const foe = 'kame', mate = UI.cast(save.step).mate; begin({ kind: 'lesson', foe }, [save.char, foe, mate, others(1, [save.char, mate])[0]], { mode: 'lesson', drill: true, tempo: 0.72, lv: [null, '3.0', '3.5', '3.0'] }); sim.auto = false; sim.state = 'idle'; [[-1.5, 5.6], [1.5, 6.2], [1.6, 5.6], [-1.5, 6.2]].forEach((p, i) => sim.place(sim.a[i], { x: p[0], z: p[1] }));
     const end = () => { save.taught = save.ran = true; store(); next ? next() : home(); }; UI.lesson = end;
+    const duo = d => { const s = Math.sign(d.to[0]) || 1, f = d.foes[0]; return Object.assign({ mate: [-s * 1.7, d.me[1]] }, d, { foes: [[-1.5, f[1]], [1.5, f[1]]] }); }; // 1対1の配置に、味方と相手の2人目を足す
     const key = k => `<i class="kc ${k}">${KEYS[k].k}</i>`, R = (a, b) => a + (b - a) * Math.random(), deep = (x, z) => ({ me: [0, 6.2], foes: [[0, -6.4]], shot: 5, from: [0, 0.9, -6.2], to: [x, z], T: 1.6, margin: 0.4 }), side = () => (Math.random() < 0.5 ? -1 : 1);
     const st = [
       { want: ['drive'], n: 2, ch: 0.5, tip: `<b>光る場所へ走って、${key('drive')}を押す</b>押すと構えて、力がたまります。早く着いて早く押すほど、強い球に`, no: ['もう少し早く押してみましょう。球が来る前から構えてOKです', '赤い「強」のボタンです'], make: () => deep(side() * R(1, 1.7), 4.6) },
@@ -95,17 +105,20 @@
       { want: ['dink', 'drop', 'reset'], n: 2, tip: `<b>低い球は、青い${key('dink')}でドロップ</b>前へ走って、相手のキッチンへそっと落とします。床の色が、合うボタンの色です`, no: ['', '低い球は、青い「落」のボタンで'], make: () => ({ me: [0, 4.2], foes: [[0, -2.6]], shot: 7, from: [0, 0.6, -2.2], to: [side() * R(0.5, 1.4), 1.5], T: 1.35, margin: 0.3 }) },
       { want: ['smash'], n: 2, tip: `<b>浮いた球は、前へ出て${key('drive')}でスマッシュ</b>高いうちに追いつくのがコツです`, no: ['', '前へ出て、高いうちに赤い「強」。低くなるとドライブになります'], make: () => ({ me: [0, 5.4], foes: [[0, -5]], shot: 7, from: [0, 0.8, -4.6], to: [side() * R(0.3, 1), 3.9], T: 1.9, margin: 0.8 }) },
       { want: ['deep'], n: 1, tip: `<b>サーブは、1回弾んでから打つ</b>弾む所の後ろで待ち、緑の${key('slice')}で深く返します。サーブした側も、次の球は弾んでから(ツーバウンドルール)`, no: ['', '緑の「深」のボタンです'], make: () => ({ me: [1.4, 7], foes: [[-1.4, -7]], shot: 2, from: [-1.2, 0.8, -6.6], to: [R(0.7, 2), R(4.5, 5.2)], T: 1.35, margin: 0.3 }) },
-      { want: ['lob'], n: 1, near: 1, tip: `<b>相手が前にいるときは、黄色い${key('lob')}でロブ</b>頭の上を越します`, no: ['', '黄色い「高」のボタンです'], make: () => Object.assign(deep(side() * R(0.4, 1.2), 4.4), { foes: [[0, -2.6]], from: [0, 0.9, -2.4], T: 1.5 }) }
+      { want: ['lob'], n: 1, near: 1, tip: `<b>相手が前にいるときは、黄色い${key('lob')}でロブ</b>頭の上を越します`, no: ['', '黄色い「高」のボタンです'], make: () => Object.assign(deep(side() * R(0.4, 1.2), 4.4), { foes: [[0, -2.6]], from: [0, 0.9, -2.4], T: 1.5 }) },
+      { want: ['drive', 'speedup'], n: 2, mid: 1, tip: `<b>迷ったら、2人の間へ${key('drive')}</b>ダブルスでは真ん中が効きます。どちらが取るか迷い、角度もつけにくい球です`, no: ['スティックを倒さずに待つと、真ん中へ飛びます', '赤い「強」のボタンです'], make: () => ({ me: [side() * 0.9, 4.6], foes: [[0, -2.7]], shot: 6, from: [0, 1, -2.6], to: [side() * R(0.4, 1), 4.6], T: 1.5, margin: 0.6 }) }
     ];
     run((function* () {
       UI.tip(`<b>${save.hand === 'L' ? '右' : '左'}の親指で走ろう</b>${save.hand === 'L' ? '右' : '左'}側を触って、行きたい方へ倒します。光る場所へどうぞ`); yield 0.4;
-      for (const [x, z] of [[1.9, 6.2], [-2.0, 4.6], [0.4, 2.7]]) { cur.go = { x, z }; yield () => Math.hypot(sim.a[0].x - x, sim.a[0].z - z) < 0.6; S.fx('good'); W.fx.burst('star', x, 0.4, z, 8, { color: ['#ffe14a', '#ffffff'], speed: 3 }); }
-      cur.go = null; UI.banner('いい足!', { size: 46, color: '#ffd23e', d: 1 }); P[0].play('joy', 0.8); yield 1.1;
+      for (const [x, z] of [[-0.3, 6.3], [-2.2, 4.4]]) { cur.go = { x, z }; yield () => Math.hypot(sim.a[0].x - x, sim.a[0].z - z) < 0.6; S.fx('good'); W.fx.burst('star', x, 0.4, z, 8, { color: ['#ffe14a', '#ffffff'], speed: 3 }); }
+      UI.tip('<b>ダブルスは、味方と横に並ぶ</b>ロープでつながっているつもりで、前へ出るときも、下がるときも一緒に。すき間が空くとロープが赤くなります'); cur.rope = true;
+      for (const [x, z] of [[1.6, 2.6], [1.6, 5.8]]) { const m = sim.a[2]; m.tx = x; m.tz = z; cur.go = { x: x - 3, z }; yield () => Math.hypot(sim.a[0].x - x + 3, sim.a[0].z - z) < 0.6 && Math.hypot(m.x - x, m.z - z) < 0.5; S.fx('good'); W.fx.burst('star', x - 3, 0.4, z, 8, { color: ['#ffe14a', '#ffffff'], speed: 3 }); P[2].play('five', 0.7); yield 0.5; }
+      cur.go = null; cur.rope = false; UI.banner('いい足!', { size: 46, color: '#ffd23e', d: 1 }); P[0].play('joy', 0.8); yield 1.1;
       for (const q of st) {
         let ok = 0, miss = 0; UI.tip(q.tip); yield 1.3;
         while (ok < q.n) {
-          let r = null; cur.done = e => (r = e); const sd = side(); cur.go = null; cur.goal = q.aim ? { x: sd * 2.1, z: -5 } : null; sim.want = T.BTN[q.want[0]] || q.want[0]; sim.drill(q.make()); yield () => r; cur.done = null;
-          const id = r.id, right = r.hit && q.want.includes(id), good = right && r.inn && (!q.ch || r.c >= q.ch) && (!q.aim || r.land.x * sd > 0.9);
+          let r = null; cur.done = e => (r = e); const sd = side(); cur.go = null; cur.goal = q.aim ? { x: sd * 2.1, z: -5 } : null; sim.want = T.BTN[q.want[0]] || q.want[0]; cur.goal = q.mid ? { x: 0, z: -4.8 } : cur.goal; sim.drill(duo(q.make())); yield () => r; cur.done = null;
+          const id = r.id, right = r.hit && T.BTN[id] === T.BTN[q.want[0]] && (q.want[0] !== 'smash' || id === 'smash'), good = right && r.inn && (!q.ch || r.c >= q.ch) && (!q.aim || r.land.x * sd > 0.9) && (!q.mid || Math.abs(r.land.x) < 1);
           if (good) { ok++; UI.banner(ok < q.n ? 'その調子!' : 'ばっちり!', { size: 46, color: '#ffd23e', d: 1 }); S.fx('win'); P[1].play('joy', 0.9); P[0].play('joy', 0.8); yield 1.2; }
           else { miss++; UI.tip(q.tip + `<span class="no">${r.reason === 'twobounce' ? '弾む前に打つと反則です。弾む所の後ろまで下がって待ちましょう' : r.reason === 'kitchen' ? 'キッチンの中で、弾む前に打つと反則です。1回弾ませましょう' : !r.hit ? '光る場所まで走ってから、ボタンを押しましょう。間に合わなくても、押せば飛びつきます' : right ? q.no[0] || 'おしい! もう一度' : q.no[1]}</span>`); yield 1.6; if (miss >= 6) break; }
         }
@@ -175,14 +188,14 @@
   }
   const hintLv = () => (sim && sim.hintLv !== undefined ? sim.hintLv : save.hintLv === 3 ? (sim && (sim.mode === 'duo' || sim.mode === 'match') ? save.fade.lv : 2) : save.hintLv); // 2=ゾーンの色とボタンの光 1=ゾーンの色だけ 0=しるしだけ
   function onPointDuo(e) {
-    const w = e.winner, mine = w === 0, smash = e.last && e.last.id === 'smash' && e.last.side === w;
+    const w = e.winner, mine = w === 0, smash = e.last && e.last.id === 'smash' && e.last.side === w, sp = mine && e.last && e.last.id === 'special' && !e.last.side; if (sp) UI.award('sp'); if (!mine && e.reason === 'kitchen') UI.award('kitchen');
     UI.banner(e.mid && !mine ? '真ん中を抜かれた!' : mine || e.reason !== 'winner' ? WORD[e.reason] : '抜かれた!', { color: mine ? '#ffe14a' : '#b9d3ff', edge: mine ? '#e0356b' : '#2b3f7a', size: 52 });
     UI.pop(e.res.point ? (mine ? 'こちらに1点!' : '相手に1点') : e.res.second ? (w ? '味方が2人目のサーバーに' : '相手は2人目のサーバーに') : 'サイドアウト。サーブ権が移動', innerWidth / 2, innerHeight * 0.51, { size: 21, r: 0, d: 1.7, color: '#ffffff' });
     if (e.reason !== 'winner') S.fx('whistle'); S.fx(mine ? 'win' : 'lose'); S.fx('cheer', { n: clamp(e.rally / 9, 0.5, 2.2) }); W.stage.crowd.cheer = clamp(0.5 + e.rally / 14, 0, 1.4); W.stage.kame.squash(5);
     P.forEach((p, i) => { if (i % 2 === w) { p.play(i % 2 ? (smash ? 'spin' : 'joy') : 'five', i % 2 ? 1.2 : 0.95); p.feel('happy', 1.8); } else { p.play('sad', 1.1); p.feel(i % 2 ? 'sad' : 'normal', 1.2); } });
     save.tot.rally = Math.max(save.tot.rally, e.rally); if (e.rally >= 12) UI.award('r12'); if (e.rally >= 25) UI.award('r25'); if (e.left) { save.tot.leave = (save.tot.leave || 0) + 1; if (save.tot.leave >= 10) UI.award('leave10'); }
     const why = C.explain(e, sim.foot, cur.lastWhy, !sim.auto); cur.lastWhy = why ? why.id : '';
-    if (why) UI.kame(why.text); else UI.talk({ net: 'net', out: 'out', kitchen: 'kitchenMe', twobounce: 'twobounce', winner: mine ? 'winner' : 'lost' }[e.reason], true);
+    if (why) UI.kame(why.text); else UI.talk({ net: 'net', out: 'out', kitchen: 'kitchenMe', twobounce: 'twobounce', winner: mine ? (smash || sp ? 'smash' : 'winner') : 'lost' }[e.reason], true);
     if (sim.over()) return;
     run((function* () {
       yield why ? 2.5 : 1.7; if (!sim) return; UI.clearFx(); sim.startRally(); const mp = sim.matchPoint();
@@ -191,14 +204,15 @@
   }
   const EV = {
     ready(e) {
-      S.fx('tick'); if (sim.mode === 'lesson') return; const mine = e.by === 0; if (sim.mode === 'duo') UI.call(e.call, mine ? 'あなたのサーブ' : e.by === 2 ? '味方のサーブ' : e.recv === 0 ? 'リターンはあなた' : 'リターンは味方');
+      S.fx('tick'); if (sim.mode === 'lesson') return; const mine = e.by === 0; if (sim.mode === 'duo') UI.call(e.call, mine ? 'あなたのサーブ' : e.by === 2 ? '味方のサーブ' : e.recv === 0 ? 'リターンはあなた' : 'リターンは味方', cur.cup !== undefined && sim.sc.rally);
       UI.tip(mine && save.served < 4 ? '<b>あなたのサーブ</b>スティックでねらい、ボタンを押して、離すと打ちます。長く押すほど深く速く' : '');
     },
     hit(e) { if (e.kind === 'serve') { UI.tip(''); UI.call(''); if (e.by === 0 && save.served < 4) { save.served++; store(); } } if (e.kind === 'special' && freeze > 0) { const f = onThaw; onThaw = () => { f && f(); onHit(e); }; } else onHit(e); },
     arm() { S.fx('tick'); }, plant() { S.fx('plant'); const a = sim.a[0]; W.fx.burst('puff', a.x, 0.08, a.z, 5, { size: 0.2, speed: 2, g: 0.6, life: 0.3 }); }, cancel() { S.fx('back'); },
+    take() { UI.pop('おねがい!', ...near(sim.a[2].x, 2.4, sim.a[2].z, 0), { size: 22, r: 0, d: 0.8, color: '#ffe98a' }); },
     lunge() { S.fx('whiff'); }, skid(e) { S.fx('skid'); W.fx.burst('puff', e.x, 0.08, e.z, 5, { size: 0.24, speed: 2, g: 0.6, life: 0.4 }); },
     knock(e) { P[e.i] && P[e.i].feel('hit', 0.6); W.fx.burst('puff', e.x, 0.1, e.z, 8, { size: 0.28, speed: 3, g: 0.6, life: 0.45 }); if (e.i % 2) { if (Math.random() < 0.3) UI.talk('knock'); UI.pop('おされた!', ...near(e.x, 1.4, e.z, 0), { size: 22, color: '#ffe14a', d: 0.8 }); } },
-    special(e) { const c = e.side ? cur.foe : save.char; UI.cut(e.side, c); S.fx('charge'); UI.talk('special', true); P[e.side].play('charge', 0.8); P[e.side].feel('star', 1.6); P[1 - e.side].feel('wow', 1.4); hold(0.8, () => { S.fx('special'); UI.flash(D.CHARS[c].color, 0.55); W.shake = 0.35; W.punch = 6; buzz([20, 30, 60]); W.fx.burst('star', sim.ball.x, sim.ball.y, sim.ball.z, 22, { color: ['#ffe14a', '#ffffff', D.CHARS[c].color], speed: 8, size: 0.42 }); }); },
+    special(e) { const c = e.side ? cur.ids[1] : save.char; UI.cut(e.side, c); S.fx('charge'); UI.talk('special', true); P[e.side].play('charge', 0.8); P[e.side].feel('star', 1.6); P[1 - e.side].feel('wow', 1.4); hold(0.8, () => { S.fx('special'); UI.flash(D.CHARS[c].color, 0.55); W.shake = 0.35; W.punch = 6; buzz([20, 30, 60]); W.fx.burst('star', sim.ball.x, sim.ball.y, sim.ball.z, 22, { color: ['#ffe14a', '#ffffff', D.CHARS[c].color], speed: 8, size: 0.42 }); }); },
     bounce(e) { const sp = sim.ball.special, m = sp === 'meteor' && e.n === 1; W.bounceFx(e.x, e.z, m, e.n === 1 && !e.inn ? '#ff8f8f' : '#ffffff'); S.fx('bounce', { v: e.dead ? 0.5 : 1 }); if (m) { S.fx('boom'); W.shake = 0.6; buzz(60); } },
     net() { S.fx('net'); W.netHit = 1; }, netin(e) { S.fx('net'); W.netHit = 0.6; UI.pop('ネットイン!', ...near(sim.ball.x, 1.2, 0), { size: 30, color: '#a8f0ff' }); },
     mine(e) { const p = P[e.i]; if (sim.mode !== 'duo' || e.side || sim.rally < 2 || (!e.mid && e.i)) return; if (e.mid) { const [x, y] = near(sim.a[e.i].x, 2.5 * p.scale / 1.28, sim.a[e.i].z, 0); UI.pop(e.i ? 'まかせて!' : 'おねがい!', e.i ? x : near(sim.a[2].x, 2.4, sim.a[2].z, 0)[0], y, { size: 22, r: 0, d: 0.8, color: e.i ? '#a8f0ff' : '#ffe98a' }); } },
@@ -228,26 +242,36 @@
       const rank = pt < 15 ? 'たまごクラス' : pt < 40 ? 'ひよこクラス' : pt < 80 ? 'もふもふクラス' : pt < 150 ? 'ふわふわ名人' : pt < 300 ? 'もふもふ仙人' : '空とぶ毛玉';
       UI.show('result', { title: best ? '新記録!' : '終了', win: best, line: `${pt}点 「${rank}」`, stats: [['最長ラリー', s.stats.maxRally], ['フルパワー', s.stats.perfect], ['ベスト', save.best]], star, next: ['もう一度', 'endless'] }); return;
     }
-    const m = D.LADDER[c.i], win = winner === 0; let star = win ? m.prize : Math.round(m.prize * 0.2) + s.score[0] * 2, join = null, note = '', next = ['もう一度', 'match', c.i], line, last = false;
+    const m = D.LADDER[c.i], pg = save.solo, win = winner === 0; let star = win ? m.prize : Math.round(m.prize * 0.2) + s.score[0] * 2, join = null, note = '', next = ['もう一度', 'match', 's' + c.i], line, last = false;
     if (win) {
       save.tot.win++; UI.award('first'); if (s.score[1] === 0) UI.award('zero'); if (c.mpFoe) UI.award('come'); line = m.win;
-      if (c.i === save.step) { save.step++; save.lost = 0; if (!save.chars.includes(m.foe)) { save.chars.push(m.foe); join = m.foe; } if (save.step >= D.LADDER.length) { last = true; UI.award('king'); if (save.lap) UI.award('all'); save.lap++; save.step = 0; } }
-      next = last ? ['次へ', 'ending'] : ['次の試合へ', 'vs', Math.min(c.i + 1, 6)];
-    } else { line = m.lose; if (c.i === save.step) { save.lost++; note = D.STYLE[m.foe].lose + (save.lost > 1 ? '。次は相手が少し控えめです' : ''); } }
+      ({ join, last } = advance(pg, c.i, m.foe));
+      next = last ? ['次へ', 'ending'] : ['次の試合へ', 'vs', 's' + Math.min(c.i + 1, 6)];
+    } else { line = m.lose; if (c.i === pg.step) { pg.lost++; note = D.STYLE[m.foe].lose + (pg.lost > 1 ? '。次は相手が少し控えめです' : ''); } }
     save.star += star; store(); stand(win ? 0 : 1, true, join); S.play('menu'); S.fx(win ? 'fanfare' : 'defeat');
     UI.show('result', { title: win ? '勝ち!' : 'ナイスゲーム!', win, line, stats: [['スコア', `${s.score[0]}-${s.score[1]}`], ['最長ラリー', s.stats.maxRally], ['ナイス判断', s.stats.chance], ['フルパワー', s.stats.perfect], ['とびつき', s.stats.dive], ['走った距離', `${Math.round(s.stats.run)}m`]], star, join, note, next });
   }
+  /* 大会で勝ったあと: 次へ進み、仲間が増える */
+  function advance(pg, i, foe) {
+    let join = null, last = false; if (i !== pg.step) return { join, last }; pg.step++; pg.lost = 0; if (!save.chars.includes(foe)) { save.chars.push(foe); join = foe; }
+    if (pg.step >= 7) { last = true; UI.award('king'); if (pg.lap) UI.award('all'); pg.lap++; pg.step = 0; } return { join, last };
+  }
   let rematch = null;
   function* finishDuo(winner) {
-    yield 2.2; if (!sim) return; const s = sim, c = cur, win = winner === 0, man = !s.auto, base = D.LV[c.lv].prize; UI.tip(''); 
+    yield 2.2; if (!sim) return; const s = sim, c = cur, win = winner === 0, man = !s.auto, base = c.cup !== undefined ? D.CUP[c.cup].prize : D.LV[c.lv].prize; UI.tip(''); 
     let star = Math.round(win ? base : base * 0.35) + s.score[0]; save.tot.perfect += s.stats.perfect; smashes(s); if (win) { save.tot.win++; UI.award('first'); if (s.score[1] === 0 && s.score[0] >= 11) UI.award('golden'); if (c.mpFoe) UI.award('come'); }
     if (s.stats.kitchen) save.tot.clean = 0; else if (!c.daily) { save.tot.clean = (save.tot.clean || 0) + 1; if (save.tot.clean >= 10) UI.award('clean10'); }
     const rep = C.report(s, save.last[c.lv], man); if (!rep.few) save.last[c.lv] = Object.assign({}, save.last[c.lv], rep.now); rematch = { foes: c.foes, stage: c.stage };
     if (rep.fix && !c.daily) { const d = M.drills.SHOTS.find(q => q.id === rep.fix.drill); if (d) save.advice = Object.assign({}, save.advice, { sk: d.sk }); }
     const T0 = win ? '勝ち!' : 'ナイスゲーム!', score = `${s.score[0]}-${s.score[1]}`;
     if (c.daily) { const day = M.dojo.dailyDone(c.daily); star = Math.round(star / 2); save.star += star; store(); standDuo(win, c); UI.show('card', Object.assign({ win, score, gain: star + day.star }, day)); S.play('menu'); S.fx('fanfare'); return; }
+    let cup = null; if (c.cup !== undefined) {
+      const m = D.CUP[c.cup]; cup = { line: win ? m.win : m.lose2, tip: m.lose, join: null, note: '', next: ['もう一度', 'match', c.cup] };
+      if (win) { const r = advance(save, c.cup, m.foe); cup.join = r.join; cup.next = r.last ? ['次へ', 'ending'] : ['次の試合へ', 'vs', Math.min(c.cup + 1, 6)]; }
+      else if (c.cup === save.step && ++save.lost > 1) cup.note = '次は相手が少し控えめになります';
+    }
     save.star += star; store(); standDuo(win, c); S.play('menu'); S.fx(win ? 'fanfare' : 'defeat');
-    UI.show('review', { win, title: T0, score, star, rep, lv: c.lv });
+    UI.show('review', { win, title: T0, score, star, rep, lv: c.lv, cup });
   }
   function standDuo(win, c) {
     acts = []; UI.quiet(false); $('cut').hidden = true; UI.hud(null); UI.clearFx(); P.forEach(drop); P = []; sim = null; marks(false); W.setWide(false); W.net.visible = false; freeze = 0; slowT = 0; W.heat = S.heat = 0; S.fast = 1;
@@ -278,7 +302,7 @@
 
   /* ---- 床のしるし(打点ゾーン・ねらい・戻る場所) ---- */
   const ghost = v => { if (!W.spot) { W.spot = GD.spot(); W.spot.scale.setScalar(0.85); W.scene.add(W.spot); W.line = new GD.Path(W.scene, 30); } W.spot.visible = !!v; };
-  let lineOn = false; const line = pts => { if (!pts && !lineOn) return; lineOn = !!pts; W.line && W.line.set(pts || []); };
+  let lineOn = false; const line = (pts, c) => { if (!pts && !lineOn) return; lineOn = !!pts; W.line && W.line.set(pts || [], c); };
   function marks(v) { if (v) return; for (const k of ['land', 'zone', 'aura', 'auraBg', 'aim', 'nvz']) W[k].visible = false; ghost(false); line(null); }
   const NAMES = { drive: 'ドライブ', dink: 'ドロップ', slice: 'スライス', lob: 'ロブ' };
   /* この球に合うボタン。zone=打点 */
@@ -317,6 +341,10 @@
     const g = sim.goal, back = rally && g && lv > 0 && sim.mode !== 'lesson' && !sim.o.drill && sim.mode !== 'endless' && (b.hitter === 0 || !own); ghost(back);
     if (back) { const f = 1 - Math.pow(0.0005, dt), q = W.spot.position; if (Math.hypot(q.x - g.x, q.z - g.z) > 3) q.set(g.x, 0.036, g.z); q.x += (g.x - q.x) * f; q.z += (g.z - q.z) * f; W.spot.material.color.set({ green: '#7dffcf', yellow: '#ffe14a', red: '#ff9aa8' }[g.th] || '#ffffff'); W.spot.material.opacity = 0.9; }
     if (back && g.cx !== undefined) { const pts = []; for (let i = 0; i < 26; i++) { const f = i / 25; pts.push([g.cx * (1 - f), 0.05, g.cz + (6.7 - g.cz) * f]); } line(pts); } else line(null);
+    /* 味方とのロープ: すき間が空くと赤くなる */
+    const m2 = sim.a[2]; if (m2 && lv > 0 && (cur.rope || (rally && sim.mode === 'duo' && sim.rally > 1))) {
+      const gx = Math.abs(a.x - m2.x), gz = Math.abs(a.z - m2.z), bad = gx > 3.7 || (gz > 1.7 && (cur.rope || sim.rally > 4)), pts = []; for (let i = 1; i < 14; i++) pts.push([a.x + (m2.x - a.x) * i / 14, 0.05, a.z + (m2.z - a.z) * i / 14]); line(pts, bad ? '#ff4f63' : '#ffffff');
+    }
     /* キッチンの中で、ノーバウンドの球を待っている */
     W.nvz.visible = live && b.bounces === 0 && a.z < COURT.K && L && (L.z > 2.6 || sim.rally <= 2) && lv > 0; if (W.nvz.visible) W.nvz.material.opacity = 0.35 + Math.sin(W.t * 16) * 0.15;
     /* ボタンの名前と光 */
@@ -349,7 +377,7 @@
 
   /* ---- 画面からの指示 ---- */
   Object.assign(UI.on, {
-    home, ladder: () => menu('ladder'), chars: () => menu('chars'), shop: () => menu('shop'), awards: () => menu('awards'), settings: () => menu('settings'),
+    home, ladder: a => menu('ladder', a === 'solo' ? 'solo' : 'duo'), cupRule: v => { save.side = v === '1'; store(); UI.show('ladder', 'duo'); }, pal: k => { save.pal = k; store(); vs(UI.arg); }, chars: () => menu('chars'), shop: () => menu('shop'), awards: () => menu('awards'), settings: () => menu('settings'),
     vs, match: i => (save.ran ? match(i) : lesson(() => match(i))), endless: () => (save.ran ? endless() : lesson(endless)), lesson: () => lesson(), skip() { const f = UI.lesson; pause(false); if (f) f(); }, ending,
     duo: () => menu('duo'), dojo: t => menu('dojo', t || 'rule'), tab: t => UI.show('dojo', t), words: c => UI.show('dojo', 'words:' + c),
     opt(v) { const [k, x] = v.split('='); save.duo[k] = x === 'true' ? true : x === 'false' ? false : /^\d+$/.test(x) ? +x : x; if (k === 'rally' && save.duo.rally) save.duo.pts = 11; store(); UI.show('duo'); },
@@ -407,7 +435,7 @@
     UI.apply(); fit(); const p = M.stage.portraits(); UI.faces = p.faces; UI.pads = p.pads; home(); requestAnimationFrame(frame);
   }
   M.dojo.init({ put, run, clearScene, hold, beginDuo, others, party, near, take: a => { drop(a.ch); actors = actors.filter(q => q !== a); }, foc: f => { foc = f; if (f) W.mode = 'focus'; }, doubles, feed: e => onHit(e), get W() { return W; }, get sim() { return sim; }, get P() { return P; } });
-  M.game = { step, doubles, get acts() { return acts.length; }, setFoc(f) { foc = f; W.mode = 'focus'; }, get foc() { return foc; }, freeze: () => freeze, get sim() { return sim; }, get P() { return P; }, get W() { return W; }, lesson, match, endless, home, vs, ending };
+  M.game = { step, doubles, goTo: () => cur && cur.go, get acts() { return acts.length; }, setFoc(f) { foc = f; W.mode = 'focus'; }, get foc() { return foc; }, freeze: () => freeze, get sim() { return sim; }, get P() { return P; }, get W() { return W; }, lesson, match, endless, home, vs, ending };
   const fonts = document.fonts ? Promise.race([document.fonts.load('30px "Mochiy Pop One"', 'もふもふオープン強落深高×'), new Promise(r => setTimeout(r, 1500))]).catch(() => {}) : Promise.resolve();
   fonts.then(() => setTimeout(boot, 30));
 })(window);

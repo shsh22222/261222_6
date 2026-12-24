@@ -18,7 +18,7 @@ class Bot {
     if (s.planted) { s.steer(this.ax, 0); return; }
     if (z) {
       go(z.bx + this.dx, z.bz + this.dz);
-      if (Math.hypot(z.bx - a.x, z.bz - a.z) < 1.3) { const l = T.light(Object.assign(s.ctx(a), { x: z.x, y: z.y, z: z.z, v: z.v, vol: z.vol, margin: 0.2 })), good = s.want || T.BTN[l.best[0]]; if (!this.kind) { this.kind = r() < this.smart ? good : 'drive'; if (r() < this.aim) this.ax = Math.max(-0.95, Math.min(0.95, l.aim.x / 2.6 + (r() - 0.5) * 0.3)); if (s.gauge[0] >= 100 && s.solo) this.kind = 'special'; }
+      if (Math.hypot(z.bx - a.x, z.bz - a.z) < 1.3) { const l = T.light(Object.assign(s.ctx(a), { x: z.x, y: z.y, z: z.z, v: z.v, vol: z.vol, margin: 0.2 })), good = s.want || T.BTN[l.best[0]]; if (!this.kind) { this.kind = r() < this.smart ? good : 'drive'; if (r() < this.aim) this.ax = Math.max(-0.95, Math.min(0.95, l.aim.x / 2.6 + (r() - 0.5) * 0.3)); if (s.gauge[0] >= 100 && s.fun) this.kind = 'special'; }
         if (!s.arm) { s.press(this.kind); s.arm.held = false; } }
     } else { const L = s.path && s.path.find(p => p.t > s.t + 0.25 && p.b <= 1); if (L) go(L.x, L.z + 0.3); if (!s.arm) { s.press('lob'); s.arm.held = false; } }
   }

@@ -20,7 +20,7 @@
       ai: { rush: 0.05, dink: 0.15, lob: 0.05, aggro: 0.35, counter: 0, wild: 0.05 },
       hint: 'うしろで待つタイプ。深く返して前へ出たら、短い球で走らせよう',
       lose: '打ち合いにつき合ったかも。短い球を混ぜて、前へ走らせよう',
-      pair: '下がり気味。味方のときは「前へ!」と声をかけると上がる' },
+      pair: '下がり気味。あなたが前に出て、決め役になろう' },
     pen: { type: 'ディンク職人', axis: 'dink', D: 30, speed: 4.8,
       ai: { react: 0.2, err: 0.035, pop: 0.08, def: 0.5, rush: 1, dink: 0.95, aggro: 0.6, lob: 0.03, sp: 11, counter: 0.75, wild: 0 },
       hint: 'ネット前のディンク職人。低い球は青の「落」で返し、浮くまで待とう',
@@ -59,7 +59,7 @@
       pair: '平均的。あなたの動きに合わせて横へ動く' }
   };
 
-  /* 大会。上から順に戦う */
+  /* シングルスの大会。上から順に戦う */
   const LADDER = [
     { foe: 'usa', stage: 'meadow', target: 5, tempo: 0.84, prize: 60, speed: 4.6,
       ai: { react: 0.34, err: 0.11, pop: 0.16, aggro: 0.35, place: 0.2, def: 0.16, sp: 10.2, dink: 0.45, lob: 0.06, judge: 0.45, spDef: 0.6, gauge: 0.5, rush: 0.5 },
@@ -88,6 +88,25 @@
   const RISE = { place: [0.45, 0.55, 0.6, 0.68, 0.74, 0.8, 0.86], speed: [4.9, 5.4, 5.7, 5.9, 5.8, 6.2, 6.2], def: [0.25, 0.55, 0.62, 0.68, 0.7, 0.72, 0.74], pop: [0.13, 0.06, 0.055, 0.045, 0.045, 0.036, 0.034], err: [0.09, 0.03, 0.028, 0.022, 0.024, 0.02, 0.018], tempo: [0.88, 0.94, 0.99, 1.03, 1.07, 1.1, 1.13] };
   LADDER.forEach((m, i) => { const s = STYLE[m.foe]; Object.assign(m.ai, s.ai); for (const k of ['place', 'def', 'pop', 'err']) m.ai[k] = RISE[k][i]; m.speed = RISE.speed[i]; m.tempo = RISE.tempo[i]; });
 
+  /* ダブルスの大会。foe=ペアの1人目(ひっさつを使い、勝つと仲間になる) w=相方 lv=[相手, 味方]。hint と lose は、ダブルスの動き方を1つずつ */
+  const CUP = [
+    { foe: 'usa', w: 'kero', name: 'ジャンプコンビ', lv: ['3.0', '3.5'], target: 7, tempo: 0.86, err: 1.35, foeG: 0.6, prize: 70,
+      hint: '打ったら、味方と横に並んで前へ。2人でキッチンの線まで出たペアが強い', lose: '1人だけ下がっていませんでしたか。足あとの所へ、味方と並んで動こう' },
+    { foe: 'pen', w: 'pan', name: '白黒コンビ', lv: ['3.0', '3.5'], target: 7, tempo: 0.9, err: 1.2, foeG: 0.8, prize: 80,
+      hint: '低い球は青の「落」で返し、浮くまで待つ。先に強打した方が苦しくなる', lose: '低い球の強打は、前にいる2人の打ちごろです。青の「落」でつなごう' },
+    { foe: 'kero', w: 'pen', name: '水辺コンビ', lv: ['3.5', '3.5'], target: 7, tempo: 0.95, err: 1.25, foeG: 1, prize: 100,
+      hint: 'ロブが上がったら、2人とも下がる。追いつけたら赤の「強」でスマッシュ', lose: 'ロブのあと、1人が前に残るとすき間ができます。下がるときも2人で' },
+    { foe: 'neko', w: 'shiba', name: 'いぬねこコンビ', lv: ['4.0', '4.0'], target: 9, tempo: 0.98, err: 1.5, foeG: 1.1, prize: 120,
+      hint: '胸の高さは早打ちの的。足元へ沈めて、浮いたら真ん中へ', lose: '相手が前にいるときの速い球は、すぐ返ってきます。足元へ沈めよう' },
+    { foe: 'pan', w: 'neko', name: 'おひるねコンビ', lv: ['4.0', '4.0'], target: 9, tempo: 1.03, err: 0.95, foeG: 1.2, prize: 140,
+      hint: '強打は長くなりがち。「×」のゾーンは打たずに見送ろう', lose: '打たなくていい球がありました。「×」のゾーンは、手を出さずに見送ろう' },
+    { foe: 'shiba', w: 'usa', name: 'かけっこコンビ', lv: ['4.5', '4.5'], target: 9, tempo: 1.05, err: 1.25, foeG: 1.35, prize: 170,
+      hint: '真ん中の球へ飛び出してくる。出てきたら、あいた外側をねらおう', lose: '真ん中へ集めすぎたかも。しばたろうが動いた逆をねらおう' },
+    { foe: 'hiyo', w: 'pen', name: '鳥の王さまコンビ', lv: ['4.5', '4.5'], target: 11, tempo: 1.08, err: 1, foeG: 1.5, prize: 320,
+      hint: 'すきが少ない2人。真ん中へ低く集めて、浮くまでがまんしよう', lose: 'ラリーはできています。攻めるのは、ネットより高い球だけにしてみよう' }
+  ];
+  CUP.forEach((m, i) => Object.assign(m, { stage: LADDER[i].stage, intro: LADDER[i].intro, win: LADDER[i].win, lose2: LADDER[i].lose }));
+
   /* 打ち分けの4つのボタン。c=色 k=一文字 n=名前 */
   const KEYS = { drive: { c: '#e0264b', k: '強', n: 'ドライブ' }, dink: { c: '#1d74dd', k: '落', n: 'ドロップ' }, slice: { c: '#0f8a52', k: '深', n: 'スライス' }, lob: { c: '#ffc21a', k: '高', n: 'ロブ', ink: '#3a2430' } };
 
@@ -95,6 +114,17 @@
   const LV = { '3.0': { tempo: 0.86, err: 1.25, prize: 45 }, '3.5': { tempo: 0.92, err: 1.3, prize: 65 }, '4.0': { tempo: 0.98, err: 1.3, prize: 90 }, '4.5': { tempo: 1.03, err: 1.35, prize: 130 } };
   const NATURE = { ham: {}, usa: { rush: 0.35, atk: 0.85 }, pen: { atk: 0.75 }, kero: { lob: 0.22 }, neko: { atk: 1.25 }, pan: { drive: 0.45, atk: 1.3, wild: 0.12 }, shiba: { poach: 0.5, atk: 1.05 }, hiyo: { atk: 1.05, poach: 0.15 } }; // 性格を、ダブルスの頭脳の値に直したもの
   const duoOpts = (lv, o) => Object.assign({ tempo: LV[lv].tempo, foeErr: LV[lv].err, lv: [null, lv, lv, lv] }, o);
+  /* 大会(ダブルス)の設定。side=本式のサイドアウト制 */
+  function cupOpts(i, lap, help, side, o) {
+    const m = CUP[i], up = lv => (lap ? { '3.0': '3.5', '3.5': '4.0', '4.0': '4.5', '4.5': '4.5' }[lv] : lv), [f, p] = m.lv.map(up);
+    return Object.assign({ mode: 'duo', fun: true, rally: !side, target: side ? Math.min(m.target, 7) : m.target, tempo: m.tempo * (lap ? 1.05 : 1) * (1 - help * 0.025), foeErr: m.err * (lap ? 0.92 : 1) * (1 + help * 0.12), foeG: m.foeG * (1 - help * 0.12), lv: [null, f, p, f] }, o);
+  }
+  /* 大会の顔ぶれ。相方が自分や味方と重なったら、別の子が入る。pal=味方。null なら選べる子がいないので助っ人 */
+  const pals = (i, me, chars) => chars.filter(k => k !== me && k !== CUP[i].foe);
+  function cast(i, me, chars, pal) {
+    const m = CUP[i], ok = pals(i, me, chars), mate = ok.includes(pal) ? pal : ok[0] || ['pen', 'usa', 'kero'].find(k => k !== me && k !== m.foe), w = [m.w, 'kero', 'pan', 'usa', 'neko', 'ham', 'pen', 'shiba'].find(k => ![me, mate, m.foe].includes(k));
+    return { mate, foes: [m.foe, w], name: w === m.w ? m.name : `${CHARS[m.foe].name}と${CHARS[w].name}`, helper: !ok.length };
+  }
   /* lap=何周目か help=負けが続いたときの手かげん(0〜4) */
   function soloOpts(i, lap, help, o) {
     const m = LADDER[i], ai = Object.assign({}, m.ai);
@@ -175,7 +205,7 @@
     bowl: ['すっぽり! ど真ん中!']
   };
 
-  const api = { KEYS, LV, NATURE, duoOpts, soloOpts, STYLE, CHARS, LADDER, STAGES, PADDLES, AWARDS, TALK };
+  const api = { CUP, cupOpts, cast, pals, KEYS, LV, NATURE, duoOpts, soloOpts, STYLE, CHARS, LADDER, STAGES, PADDLES, AWARDS, TALK };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else (root.MOFU = root.MOFU || {}).data = api;
 })(typeof window !== 'undefined' ? window : globalThis);
