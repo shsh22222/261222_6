@@ -92,11 +92,11 @@
   const CUP = [
     { foe: 'usa', w: 'kero', name: 'ジャンプコンビ', lv: ['3.0', '3.5'], target: 7, tempo: 0.86, err: 1.35, foeG: 0.6, prize: 70,
       hint: '打ったら、味方と横に並んで前へ。2人でキッチンの線まで出たペアが強い', lose: '1人だけ下がっていませんでしたか。足あとの所へ、味方と並んで動こう' },
-    { foe: 'pen', w: 'pan', name: '白黒コンビ', lv: ['3.0', '3.5'], target: 7, tempo: 0.9, err: 1.2, foeG: 0.8, prize: 80,
+    { foe: 'pen', w: 'pan', name: '白黒コンビ', lv: ['3.5', '3.5'], target: 7, tempo: 0.9, err: 1.25, foeG: 0.8, prize: 80,
       hint: '低い球は青の「落」で返し、浮くまで待つ。先に強打した方が苦しくなる', lose: '低い球の強打は、前にいる2人の打ちごろです。青の「落」でつなごう' },
-    { foe: 'kero', w: 'pen', name: '水辺コンビ', lv: ['3.5', '3.5'], target: 7, tempo: 0.95, err: 1.25, foeG: 1, prize: 100,
+    { foe: 'kero', w: 'pen', name: '水辺コンビ', lv: ['3.5', '3.5'], target: 7, tempo: 0.95, err: 1.0, foeG: 1, prize: 100,
       hint: 'ロブが上がったら、2人とも下がる。追いつけたら赤の「強」でスマッシュ', lose: 'ロブのあと、1人が前に残るとすき間ができます。下がるときも2人で' },
-    { foe: 'neko', w: 'shiba', name: 'いぬねこコンビ', lv: ['4.0', '4.0'], target: 9, tempo: 0.98, err: 1.5, foeG: 1.1, prize: 120,
+    { foe: 'neko', w: 'shiba', name: 'いぬねこコンビ', lv: ['4.0', '4.0'], target: 9, tempo: 0.97, err: 1.65, foeG: 1.1, prize: 120,
       hint: '胸の高さは早打ちの的。足元へ沈めて、浮いたら真ん中へ', lose: '相手が前にいるときの速い球は、すぐ返ってきます。足元へ沈めよう' },
     { foe: 'pan', w: 'neko', name: 'おひるねコンビ', lv: ['4.0', '4.0'], target: 9, tempo: 1.03, err: 0.95, foeG: 1.2, prize: 140,
       hint: '強打は長くなりがち。「×」のゾーンは打たずに見送ろう', lose: '打たなくていい球がありました。「×」のゾーンは、手を出さずに見送ろう' },
@@ -112,12 +112,44 @@
 
   /* 試合の設定(画面とテストで同じものを使う) */
   const LV = { '3.0': { tempo: 0.86, err: 1.25, prize: 45 }, '3.5': { tempo: 0.92, err: 1.3, prize: 65 }, '4.0': { tempo: 0.98, err: 1.3, prize: 90 }, '4.5': { tempo: 1.03, err: 1.35, prize: 130 } };
-  const NATURE = { ham: {}, usa: { rush: 0.35, atk: 0.85 }, pen: { atk: 0.75 }, kero: { lob: 0.22 }, neko: { atk: 1.25 }, pan: { drive: 0.45, atk: 1.3, wild: 0.12 }, shiba: { poach: 0.5, atk: 1.05 }, hiyo: { atk: 1.05, poach: 0.15 } }; // 性格を、ダブルスの頭脳の値に直したもの
+  const NATURE = { ham: {}, usa: { rush: 0.35, atk: 0.85 }, pen: { atk: 0.75 }, kero: { lob: 0.45 }, neko: { atk: 1.25 }, pan: { drive: 0.45, atk: 1.6, wild: 0.4 }, shiba: { poach: 0.5, atk: 1.05 }, hiyo: { atk: 1.05, poach: 0.15 } }; // 性格を、ダブルスの頭脳の値に直したもの
+  /* 味方のとくぎ(大会だけ)。v の値は duo.js が使う */
+  const SKILL = {
+    ham: { n: 'なんでも相棒', d: '少しずつ、なんでも手伝う', v: { run: 0.4, cheer: 3 } }, usa: { n: 'ロブはまかせて', d: '高い球は、走って取る', v: { run: 1.2, back: 1 } },
+    pen: { n: 'おちつきディンク', d: '落とす球が、浮きにくい', v: { calm: 1 } }, kero: { n: 'おうえん合唱', d: '打つたび、あなたのゲージ増', v: { cheer: 7 } },
+    neko: { n: 'ねこのひと刺し', d: '浮いた球を、よく決める', v: { finish: 0.35 } }, pan: { n: 'どすこいスマッシュ', d: '相手を後ろへ押しこむ', v: { heavy: 1, finish: 0.25 } },
+    shiba: { n: '真ん中パトロール', d: '真ん中へ、よく飛び出す', v: { run: 0.6 } }, hiyo: { n: '王さまの一撃', d: '守って、自分で決める', v: { poach: 0.35, finish: 0.25 } }
+  };
+  /* 大会のメダル: 1つめ=勝つ 2つめ=お題 3つめ=2周目で勝つ。f は試合エンジンを見て判定する */
+  const sm = s => s.pts.filter(p => !p.winner && p.last && !p.last.i && p.last.id === 'smash').length;
+  const TASK = [['「ナイス判断」を5回', s => s.stats.chance >= 5], ['「ナイス判断」を10回', s => s.stats.chance >= 10], ['自分のスマッシュで2点', s => sm(s) >= 2], ['「うらをかいた!」を3回', s => s.stats.trick >= 3], ['アウトの球を2回見送る', s => s.pts.filter(p => p.left).length >= 2], ['「読まれた!」を1回まで', s => s.stats.readBy < 2], ['ひっさつを使わずに勝つ', s => !s.stats.special]];
+  const MEDAL = (i, s, lap) => 1 | (TASK[i][1](s) ? 2 : 0) | (lap ? 4 : 0);
+  /* 味方との絆。1勝で2、負けても1たまる。ハート1つごとに、はじめのゲージが10増える */
+  const HEART = [2, 5, 9, 14, 20], heart = n => HEART.filter(k => (n || 0) >= k).length;
+  const BOND = {
+    ham: ['となり、あいてる?', 'ほっぺ、半分ずつね。', '迷ったら真ん中、まかせて。', '目が合ったら、もう走ってる。', '世界一のとなりは、ここだよ。'],
+    usa: ['足音、おぼえたよ!', '後ろは見なくていいからね。', 'キミが前に出る音、好き。', '耳をすませば、もう分かる。', 'どこまでも、並んで走ろ!'],
+    pen: ['…よろしく。', '真ん中、ぼくが見る。', 'すべったら、笑っていいよ。', '寒い日は、くっつこう。', 'きみとなら、飛べる気がする。'],
+    kero: ['ケロ。悪くない。', '今日は、きみの歌。', '雨でも来てくれたケロ?', '晴れでも、起きてるケロ。', '合唱より、ふたりがいい。'],
+    neko: ['…べつに。', '寝てたの、見てた?', '箱、半分あけとく。', '起きる理由が、できた。', 'となり、いていいよ。'],
+    pan: ['ごろん。よろしくね。', '笹、食べる?', '強く打っても、怒らないね。', '白黒つけなくて、いい日もある。', 'いっしょに、ころがろう。'],
+    shiba: ['投げて!! 取るから!!', 'となり!! うれしい!!', '呼んだ!? 呼んだよね!?', 'まってた!! ずっと!!', 'ずっと味方!!! ずっと!!!'],
+    hiyo: ['ピヨ。(よきにはからえ)', 'ピヨ。(となりを許す)', 'ピ…。(王も、緊張する)', 'ピヨピヨ。(頼りにしている)', 'ピヨ!(そなたこそ王の友)']
+  };
+  /* 試合の中ごろ、相手ペアのかけ合い。[相手が負けているとき, 勝っているとき] = [話す子, セリフ] */
+  const CHAT = [
+    [['kero', 'ケロ…。ぴょんこ、跳びすぎ。'], ['usa', 'ケロっち、息ぴったり!']], [['pan', 'ペンすけ、白旗はまだだよ。'], ['pen', 'ぱんぱん、黒星はつけさせない。']],
+    [['pen', 'ケロっち、歌えば落ちつくよ。'], ['kero', '今日のペンすけ、すべってないケロ。']], [['neko', '…ちょっとだけ、本気出す。'], ['shiba', 'にゃんごろが起きてる!! うれしい!!']],
+    [['neko', 'ぱんぱん、お昼寝にはまだ早い。'], ['pan', '勝ったら、いっしょにお昼寝ね。']], [['usa', 'しばたろう、深呼吸! 深呼吸!'], ['shiba', 'ぴょんこ速い!! ぼくも速い!!']],
+    [['pen', '王さま、ぼくが前に出ます。'], ['hiyo', 'ピヨ。(ペンすけ、よい働き)']]
+  ];
+  /* 味方と組んだときの、コンビの名前 */
+  const duoName = (a, b) => { const m = CUP.find(q => (q.foe === a && q.w === b) || (q.foe === b && q.w === a)); return m ? m.name : null; };
   const duoOpts = (lv, o) => Object.assign({ tempo: LV[lv].tempo, foeErr: LV[lv].err, lv: [null, lv, lv, lv] }, o);
   /* 大会(ダブルス)の設定。side=本式のサイドアウト制 */
   function cupOpts(i, lap, help, side, o) {
     const m = CUP[i], up = lv => (lap ? { '3.0': '3.5', '3.5': '4.0', '4.0': '4.5', '4.5': '4.5' }[lv] : lv), [f, p] = m.lv.map(up);
-    return Object.assign({ mode: 'duo', fun: true, rally: !side, target: side ? Math.min(m.target, 7) : m.target, tempo: m.tempo * (lap ? 1.05 : 1) * (1 - help * 0.025), foeErr: m.err * (lap ? 0.92 : 1) * (1 + help * 0.12), foeG: m.foeG * (1 - help * 0.12), lv: [null, f, p, f] }, o);
+    return Object.assign({ mode: 'duo', fun: true, loose: 0.8, rally: !side, target: side ? Math.min(m.target, 7) : m.target, tempo: m.tempo * (lap ? 1.05 : 1) * (1 - help * 0.025), foeErr: m.err * (lap ? 0.92 : 1) * (1 + help * 0.12), foeG: m.foeG * 0.7 * (1 - help * 0.12), lv: [null, f, p, f] }, o);
   }
   /* 大会の顔ぶれ。相方が自分や味方と重なったら、別の子が入る。pal=味方。null なら選べる子がいないので助っ人 */
   const pals = (i, me, chars) => chars.filter(k => k !== me && k !== CUP[i].foe);
@@ -205,7 +237,7 @@
     bowl: ['すっぽり! ど真ん中!']
   };
 
-  const api = { CUP, cupOpts, cast, pals, KEYS, LV, NATURE, duoOpts, soloOpts, STYLE, CHARS, LADDER, STAGES, PADDLES, AWARDS, TALK };
+  const api = { CHAT, TASK, MEDAL, HEART, heart, BOND, duoName, SKILL, CUP, cupOpts, cast, pals, KEYS, LV, NATURE, duoOpts, soloOpts, STYLE, CHARS, LADDER, STAGES, PADDLES, AWARDS, TALK };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else (root.MOFU = root.MOFU || {}).data = api;
 })(typeof window !== 'undefined' ? window : globalThis);

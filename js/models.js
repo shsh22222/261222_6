@@ -11,6 +11,7 @@
   ramp.minFilter = ramp.magFilter = T3.LinearFilter; ramp.needsUpdate = true;
   const cache = {};
   function toon(color, o) {
+    if (o && o.map) return new T3.MeshToonMaterial(Object.assign({ color, gradientMap: ramp }, o)); // 絵つきは使い回さない(キーを作るのにPNG化が走り、捨てられなくなる)
     const key = color + JSON.stringify(o || {});
     return cache[key] || (cache[key] = new T3.MeshToonMaterial(Object.assign({ color, gradientMap: ramp }, o)));
   }
@@ -35,9 +36,9 @@
     if (o.r) m.rotation.set(...o.r);
     return m;
   }
-  const SPH = new T3.SphereGeometry(1, 28, 20);
+  const SPH = new T3.SphereGeometry(1, 28, 20), SPM = new T3.SphereGeometry(1, 16, 12); // SPM=小さい部品用
   const CYL = new T3.CylinderGeometry(1, 1, 1, 14);
-  const ball = (color, p, s, o) => solid(SPH, color, Object.assign({ p, s: Array.isArray(s) ? s : [s, s, s] }, o));
+  const ball = (color, p, s, o) => solid(Math.max(...[].concat(s)) < 0.2 ? SPM : SPH, color, Object.assign({ p, s: Array.isArray(s) ? s : [s, s, s] }, o));
 
   /* ---- おもち型ボディ ---- */
   function profile(d) {
@@ -201,8 +202,9 @@
   /* ---- キャラクター ---- */
   // 模様・表情・体の形は、種類ごとに一度だけ作って使い回す
   const KEEP = {}; const keep = (k, make) => KEEP[k] || (KEEP[k] = make());
-  const shared = new Set([SPH, CYL]); const keepGeo = (k, make) => keep(k, () => { const g = make(); shared.add(g); return g; });
+  const shared = new Set([SPH, SPM, CYL]); const keepGeo = (k, make) => keep(k, () => { const g = make(); shared.add(g); return g; });
   const tmp = V(0, 0, 0), tmp2 = V(0, 0, 0), bx = V(0, 0, 0), by = V(0, 0, 0), bz = V(0, 0, 0), mat4 = new T3.Matrix4();
+  const ARC = (() => { const N = 28, A = 2.7, p = [], x = []; for (let i = 0; i <= N; i++) { const f = i / N, a = f * A, w = 0.05 + 0.5 * f * f, R = 1.28; for (const r of [R - w, R]) p.push(Math.cos(a) * r, Math.sin(a) * r, 0); if (i < N) x.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); } const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.Float32BufferAttribute(p, 3)); g.setIndex(x); shared.add(g); return g; })();
   class Char {
     constructor(id, o) {
       o = o || {};
@@ -219,6 +221,7 @@
       this.arms = [-1, 1].map(() => { const a = solid(CYL, d.limb, { lineColor: lc }), h = ball(d.limb, [0, 0, 0], 0.115, { lineColor: lc }); this.root.add(a, h); return { a, h, p: V(0, 0, 0) }; });
       this.paddle = null; if (o.paddle) this.setPaddle(o.paddle);
       this.hand = 1; this.phase = Math.random() * 6; this.t = Math.random() * 9; this.blink = 2; this.sq = 0; this.sqv = 0; this.swingT = -1; this.yaw = 0; this.lean = 0; this.tilt = 0; this.mood = null; this.moodT = 0; this.base = 'normal';
+      this.arc = new T3.Mesh(ARC, new T3.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: 0, depthWrite: false, depthTest: false, side: T3.DoubleSide })); this.arc.renderOrder = 7; this.arc.visible = false; this.root.add(this.arc);
       this.pose = null; this.poseT = 0; this.cheek = 0; this.y = 0; this.earV = 0; this.earA = 0; this.spin = 0;
       this.arms[0].p.set(-0.6, 0.5, 0.3); this.arms[1].p.set(0.6, 0.5, 0.3);
       this.express('normal'); this.root.traverse(o => { o.castShadow = false; }); bm.castShadow = true; if (this.paddle && this.paddle.children[1]) this.paddle.children[1].castShadow = true; // 影は胴とパドルだけ(4匹でも軽く)
@@ -297,7 +300,7 @@
     play(pose, t) { this.pose = pose; this.poseT = 0; this.poseD = t || 1e9; }
     squash(v) { this.sqv += v; }
     /* 打った瞬間。w=球のワールド座標 */
-    hit(w, high, pow) { this.pow = !!pow; this.root.updateMatrixWorld(); this.contact = this.root.worldToLocal(w.clone()); this.swingT = 0; this.high = high; this.squash(high ? 5 : 3); this.cheek = 0; }
+    hit(w, high, pow, col) { this.pow = !!pow; this.arcC = col || '#ffffff'; this.root.updateMatrixWorld(); this.contact = this.root.worldToLocal(w.clone()); this.swingT = 0; this.high = high; this.squash(high ? 5 : 3); this.cheek = 0; }
 
     /* s: {x,z,vx,vz,face(向き),hand,soon(打つまでの秒),high,dive,slow} */
     update(s, dt) {
@@ -320,7 +323,7 @@
       if (swinging) {
         this.swingT += dt; const q = this.swingT / 0.34;
         if (q < 0.12) { target.copy(this.contact); yaw = 0; }
-        else { target.set(-H * 0.45, this.high ? 0.35 : 1.15, 0.72); yaw = -H * (this.pow ? 1.5 : 0.75) * Math.min(1, (q - 0.12) * 3); }
+        else { target.set(-H * (this.pow ? 0.95 : 0.6), this.high ? 0.3 : 1.2, this.pow ? 0.2 : 0.6); yaw = -H * (this.pow ? 1.5 : 0.75) * Math.min(1, (q - 0.12) * 3); }
         if (this.high && q < 0.5) up += 0.25 * (1 - q * 2);
         if (q >= 1) this.swingT = -1;
       } else if (s.soon < 0.5 && s.soon > -0.3) {
@@ -330,7 +333,7 @@
       }
       let left = tmp2.set(-H * 0.58, 0.44 + bob, 0.3);
       if (s.high && s.soon < 0.5 && s.soon > 0) left.set(-H * 0.4, 1.35, 0.4);
-      if (s.ch > 0) { const c = s.ch; sy *= 1 - 0.13 * c + (c >= 1 ? Math.sin(this.t * 55) * 0.014 : 0); target.set(H * (0.8 + 0.12 * c), s.high ? 1.3 : 0.62 + 0.12 * c, 0.05 - 0.45 * c); yaw = H * (0.35 + 0.45 * c); this.cheek = c * 0.6; } // 構え: 体をひねって、力をためる
+      if (s.ch > 0) { const c = s.ch; sy *= 1 - 0.13 * c + (c >= 1 ? Math.sin(this.t * 55) * 0.014 : 0); if (s.high) target.set(H * 0.62, 1.5 + 0.35 * c, -0.1 - 0.3 * c); else target.set(H * (0.8 + 0.12 * c), 0.62 + 0.12 * c, 0.05 - 0.45 * c); yaw = H * (0.35 + 0.45 * c); this.cheek = c * 0.6; } // 構え: 体をひねって、力をためる
       if (s.dive > 0) { roll = -H * Math.min(1, s.dive * 5) * 1.35; up += 0.12; sy *= 1.08; target.set(H * 1.05, 0.75, 0.2); }
       if (s.slow > 0) { tilt += Math.sin(this.t * 22) * 0.14; }
       const P = this.pose, t = this.poseT;
@@ -361,6 +364,7 @@
         if (swinging && this.swingT < 0.05) this.paddle.position.addScaledVector(by, -0.42);
       }
       this.limb(R, H, this.paddle ? this.paddle.position : R.p); this.limb(L, -H, L.p);
+      { const q = this.swingT / 0.34, A = this.arc, on = swinging && this.pow && q >= 0 && q < 0.95; A.visible = on; if (on) { const e = Math.min(1, q / 0.4), z = 1 - Math.pow(1 - e, 3); A.material.color.set(this.arcC); A.material.opacity = 0.9 * (q < 0.4 ? 1 : 1 - (q - 0.4) / 0.55); A.position.set(0, 0.75 + this.y, 0.25); if (this.high) { A.rotation.set(0.75, 0, H * (-0.9 + z * 1.2)); A.scale.set(H, 1, 1); } else { A.rotation.set(1.3, 0, H * (-1.1 + z * 1.4)); A.scale.set(H, 1, 1); } } }
       // 耳としっぽ
       this.earV += (-(this.earA) * 90 - this.earV * 7 + -lz * 3 - this.sqv * 1.6) * dt; this.earA = Math.max(-0.7, Math.min(0.7, this.earA + this.earV * dt));
       this.ears.forEach((e, i) => { e.g.rotation.x = e.x + this.earA * (this.id === 'usa' ? 1.3 : 0.6); e.g.rotation.z = e.z + Math.sin(this.t * 1.7 + i) * 0.03; });
@@ -377,5 +381,5 @@
     }
   }
 
-  M.models = { Char, paddle, toon, solid, ball, SPH, CYL, tex, canvas, outlineMat, DEF, drawFace };
+  M.models = { Char, paddle, toon, solid, ball, SPH, SPM, CYL, tex, canvas, outlineMat, DEF, drawFace };
 })(window);

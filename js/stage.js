@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   const M = root.MOFU, T3 = root.THREE, TAU = Math.PI * 2;
-  const { toon, solid, ball, SPH, CYL, tex, canvas, Char } = M.models;
+  const { toon, solid, ball, SPH, SPM, CYL, tex, canvas, Char } = M.models, SMALL = new T3.SphereGeometry(1, 14, 10); // 小物用の粗い球
   const { COURT } = M.sim;
   const V = (x, y, z) => new T3.Vector3(x, y, z);
   const rand = (a, b) => a + (b - a) * Math.random();
@@ -181,7 +181,7 @@
     /* 得点表とボタンの間の空いた所に、コート全体がいちばん大きく収まるカメラを決める */
     fit() {
       const w = innerWidth, h = innerHeight, tall = w / h < 0.85, u = Math.max(0.84, Math.min(1.35, Math.min(w, h) / 390)), c = new T3.PerspectiveCamera(36, w / h, 0.5, 120);
-      const top = tall ? 1 - (2 * 128 * Math.min(u, 1.1)) / h : 0.7, bot = tall ? -1 + (2 * 196 * u) / h : -0.82, wd = tall ? 0.985 : 0.98; let best = null;
+      const top = tall ? 1 - (2 * 128 * Math.min(u, 1.1)) / h : 0.7, safe = parseFloat(getComputedStyle(document.getElementById('hud')).getPropertyValue('padding-bottom')) || 0, bot = tall ? -1 + (2 * (196 * u + safe)) / h : -0.82, wd = tall ? 0.985 : 0.98; let best = null;
       for (let pitch = tall ? 0.72 : 0.56; pitch <= (tall ? 0.98 : 0.66); pitch += 0.04) for (let lo = 9, hi = 46, i = 0; i < 16; i++) {
         const d = (lo + hi) / 2; let a = -8, b = 8, near, far, side; for (let j = 0; j < 14; j++) { const oz = (a + b) / 2; c.position.set(0, Math.sin(pitch) * d, Math.cos(pitch) * d + oz); c.lookAt(0, 0, oz); c.updateMatrixWorld(); near = V(3.2, 0, 7.05).project(c); far = V(0, 0.9, -6.9).project(c).y; side = near.x; if (near.y + far > top + bot) b = oz; else a = oz; }
         const ok = near.y >= bot && far <= top && side <= wd; if (ok) { hi = d; const s = { pitch, d, oz: a }; if (!best || d < best.d - 0.25) best = s; } else lo = d;
@@ -190,6 +190,7 @@
     }
     setLow(n) { const sh = n < 2, was = this.low < 2; this.low = n; if (sh !== was) { this.r.shadowMap.enabled = this.sun.castShadow = sh; this.scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); } this.resize(); }
     setStage(id) {
+      const inKame = (m, r) => { for (; m; m = m.parent) if (m === r) return true; return false; };
       if (this.stageId === id) return; this.stageId = id;
       if (this.stage) this.stage.g.visible = false;
       const st = M.data.STAGES[id];
@@ -197,13 +198,13 @@
         const g = new T3.Group(); this.scene.add(g); g.add(courtTex(st));
         const isl = solid(new T3.CylinderGeometry(1, 0.93, 1.6, 64), st.ground, { p: [0, -0.8, -1], s: [13.2, 1, 14.8], cast: false }); isl.receiveShadow = true; g.add(isl);
         const apron = new T3.Mesh(new T3.PlaneGeometry(10.4, 17.4), toon(st.out)); apron.rotation.x = -Math.PI / 2; apron.position.y = 0.006; apron.receiveShadow = true; g.add(apron);
-        PROPS[id](g, seeded(id.length * 991 + 7));
+        PROPS[id](g, seeded(id.length * 991 + 7)); g.updateMatrixWorld(true); g.traverse(m => { if (m.geometry === SPH || m.geometry === SPM) { const s = m.getWorldScale(tmpS); if (Math.max(s.x, s.y, s.z) < 0.5) m.geometry = SMALL; } });
         const crowd = new Crowd(g, st), kame = new Char('kame'); g.add(kame.root); g.add(solid(CYL, '#ffffff', { p: [3.62, 0.45, -8.9], s: [0.8, 0.9, 0.8], lineColor: '#b0a0c8' })); g.add(solid(CYL, '#ff5d73', { p: [3.62, 0.62, -8.9], s: [0.82, 0.14, 0.82], line: false }));
         let fx = null; if (st.fx === 'rain') { const n = 90; fx = new T3.InstancedMesh(new T3.PlaneGeometry(0.025, 0.7), new T3.MeshBasicMaterial({ color: '#d8f4ff', transparent: true, opacity: 0.5 }), n); fx.frustumCulled = false; fx.d = Array.from({ length: n }, () => [rand(-7, 7), rand(0, 9), rand(-13, 9)]); g.add(fx); }
         const bg = canvas(8, 256), b = bg.getContext('2d'), gr = b.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, st.sky[0]); gr.addColorStop(0.42, st.sky[1]); gr.addColorStop(1, st.sky[1]); b.fillStyle = gr; b.fillRect(0, 0, 8, 256);
         this.stages[id] = { g, crowd, kame, fx, st, bg: tex(bg) };
       }
-      this.recent = [id].concat((this.recent || []).filter(k => k !== id)); this.recent.splice(3).forEach(k => { const o = this.stages[k]; if (!o) return; this.scene.remove(o.g); o.g.traverse(m => { if (m.userData.court) m.material.map.dispose(); if (m.geometry && m.geometry !== SPH && m.geometry !== CYL) m.geometry.dispose(); }); o.bg.dispose(); delete this.stages[k]; });
+      this.recent = [id].concat((this.recent || []).filter(k => k !== id)); this.recent.splice(3).forEach(k => { const o = this.stages[k]; if (!o) return; this.scene.remove(o.g); o.g.traverse(m => { if (m.material && m.material.map && !m.material.isShaderMaterial && o.g !== m && !inKame(m, o.kame.root)) { m.material.map.dispose(); m.material.dispose(); } if (m.geometry && m.geometry !== SPH && m.geometry !== CYL && m.geometry !== SPM && m.geometry !== SMALL) m.geometry.dispose(); }); o.bg.dispose(); delete this.stages[k]; });
       const S = (this.stage = this.stages[id]); S.g.visible = true; this.scene.background = S.bg;
       this.hemi.color.set(st.light); this.hemi.groundColor.set(st.night ? '#8f8ae0' : '#ffe9f4'); this.hemi.intensity = st.amb * 1.6; this.sun.color.set(st.light); this.sun.intensity = st.sun * 1.15;
     }
@@ -223,13 +224,14 @@
       this.bowl = flat(new T3.PlaneGeometry(1.9, 1.9), '#ffffff', 0.95, 0.03); this.bowl.material.map = tex(bc);
       /* 打点ゾーン: 色と一文字で、合うボタンを教える */
       this.zoneT = {}; const zoneT = (k, c, t, ink) => { const cv = canvas(256, 256), g = cv.getContext('2d'); g.translate(128, 128); const disc = (r, f) => { g.fillStyle = f; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); }; disc(126, '#ffffff'); disc(112, c); disc(84, 'rgba(255,255,255,.28)'); disc(76, c); g.fillStyle = ink || '#fff'; g.font = '400 92px "Mochiy Pop One",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; if (t) g.fillText(t, 0, 8); this.zoneT[k] = tex(cv); };
-      for (const k in M.data.KEYS) { const q = M.data.KEYS[k]; zoneT(k, q.c, q.k, q.ink); } zoneT('none', '#8a7f9c', ''); zoneT('out', '#3a2430', '×');
+      this.letters = () => { const old = Object.values(this.zoneT); for (const k in M.data.KEYS) { const q = M.data.KEYS[k]; zoneT(k, q.c, q.k, q.ink); } zoneT('none', '#8a7f9c', ''); zoneT('go', '#ffc21a', ''); zoneT('out', '#3a2430', '×'); if (this.zone) this.zone.material.map = this.zoneT.none; old.forEach(t => t.dispose()); }; this.letters(); // 字がおくれて届いたら、もう一度かく
       this.zone = flat(new T3.PlaneGeometry(1.5, 1.5), '#ffffff', 0.9, 0.04); this.zone.material.map = this.zoneT.none; this.zone.renderOrder = 2;
       this.aura = flat(new T3.RingGeometry(0.52, 0.66, 40, 1, Math.PI / 2, TAU), '#ffffff', 0.95, 0.05); this.aura.renderOrder = 3; this.auraBg = flat(new T3.CircleGeometry(0.62, 32), '#ffffff', 0.3, 0.045); this.auraBg.renderOrder = 3;
       const ac = canvas(128, 128), h = ac.getContext('2d'); h.translate(64, 64); for (const [w, c] of [[17, '#3a2430'], [9, '#fff']]) { h.strokeStyle = c; h.lineWidth = w; h.beginPath(); h.arc(0, 0, 42, 0, TAU); h.stroke(); for (let i = 0; i < 4; i++) { h.rotate(Math.PI / 2); h.beginPath(); h.moveTo(0, 26); h.lineTo(0, 54); h.stroke(); } }
       this.aim = flat(new T3.PlaneGeometry(1.15, 1.15), '#ffffff', 1, 0.05); this.aim.material.map = tex(ac); this.aim.renderOrder = 3;
       this.nvz = flat(new T3.PlaneGeometry(6.1, 2.13), '#ff2d55', 0.4, 0.026); this.nvz.position.z = 1.065;
     }
+    makeMe() { const c = canvas(256, 256), g = c.getContext('2d'); g.translate(128, 128); g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.arc(0, 0, 104, 0, TAU); g.fill(); g.lineWidth = 16; g.strokeStyle = '#ffffff'; g.stroke(); const m = new T3.Mesh(new T3.PlaneGeometry(1.7, 1.7), new T3.MeshBasicMaterial({ map: tex(c), transparent: true, depthWrite: false, opacity: 0.85 })); m.rotation.x = -Math.PI / 2; m.renderOrder = 1; this.scene.add(m); return m; }
     /* 画面座標(CSSピクセル) */
     project(x, y, z) { const v = V(x, y, z).project(this.cam); return [(v.x * 0.5 + 0.5) * innerWidth, (-v.y * 0.5 + 0.5) * innerHeight]; }
     drawBall(b, dt, show, k) { // k: まだ計算していない端数の時間。その分だけ先へずらして描く

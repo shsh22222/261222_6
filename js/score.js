@@ -27,7 +27,7 @@
       else { this.turn(t); res.sideout = true; }
       return res;
     }
-    turn(t) { this.team = t; this.sn = 1; this.srv = this.rightOf(t); if (this.rally && this.doubles && this.pts[t] % 2) this.srv = this.mate(this.srv); }
+    turn(t) { this.team = t; this.sn = 1; this.srv = this.rightOf(t); } // どちらの得点制でも、サイドアウトのあとは右にいる人から(公式 14.A.4)
     /* コール: サーブ側の得点 - 相手の得点 - (ダブルスのサイドアウト制なら)何人目か */
     call(team) { const t = team === undefined ? this.team : team, a = [this.pts[t], this.pts[1 - t]]; if (this.doubles && !this.rally) a.push(this.sn); return a.join('-'); }
     over() { const [a, b] = this.pts, m = Math.max(a, b); return m >= this.target && (Math.abs(a - b) >= 2 || (this.cap && m >= this.cap)); }

@@ -70,6 +70,7 @@
     ice() { run([19, 14, 12, 7], 0.04, 0.4, 0.16, 'sine', 84); }, stop() { tone({ f: 1900, f2: 1900, d: 0.5, v: 0.13 }); tone({ f: 90, d: 0.5, v: 0.3, type: 'triangle' }); },
     plant() { tone({ f: 210, f2: 330, d: 0.1, v: 0.3, type: 'triangle' }); noise({ f: 500, f2: 1500, d: 0.1, v: 0.14 }); }, full() { tone({ f: hz(84), d: 0.16, v: 0.2, type: 'triangle' }); tone({ f: hz(91), d: 0.3, v: 0.18 }); },
     slam() { tone({ f: 260, f2: 60, d: 0.2, v: 0.65 }); noise({ f: 3200, f2: 500, d: 0.13, v: 0.5, q: 0.7 }); }, skid() { noise({ f: 2600, f2: 1500, d: 0.13, v: 0.17, q: 3 }); }, step() { noise({ f: 420, f2: 260, d: 0.04, v: 0.1 }); },
+    rise() { tone({ f: 420, f2: 1500, d: 0.4, a: 0.25, v: 0.16, type: 'triangle' }); noise({ f: 900, f2: 4200, d: 0.4, a: 0.3, v: 0.12, q: 1.5 }); },
     slide() { noise({ f: 900, f2: 300, d: 0.4, v: 0.3 }); }, good() { run([12, 16, 19], 0.045, 0.22, 0.2, 'triangle', 72); },
     tick() { tone({ f: 1250, d: 0.04, v: 0.16, type: 'triangle' }); }
   };

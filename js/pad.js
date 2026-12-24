@@ -20,7 +20,7 @@
         if (d > L * 1.05) { const k = (d - L * 1.05) / d; s.x0 += dx * k; s.y0 += dy * k; dx = x - s.x0; dy = y - s.y0; d = L * 1.05; this.out.base(s.x0, s.y0, true); } // 指についてくるので、切り返しが遅れない
         const m = clamp((d / L - DEAD) / (1 - DEAD), 0, 1), v = d > 0 ? Math.min(1, m * 1.15) / d : 0; this.out.steer(dx * v, dy * v); this.out.knob(dx, dy); return;
       }
-      if (!this.keys.has(id)) return; const k = this.nearest(x, y), o = this.keys.get(id); if (k && k !== o) { this.keys.set(id, k); if (o) this.out.release(o, true); this.out.press(k); } // すべらせて打ち分けを変える
+      if (!this.keys.has(id)) return; const k = this.nearest(x, y), o = this.keys.get(id); if (k && k !== o && o !== 'special') { this.keys.set(id, k); if (o) this.out.release(o, true); this.out.press(k); } // すべらせて打ち分けを変える
     }
     up(id) {
       if (this.stick && this.stick.id === id) { this.stick = null; this.out.steer(0, 0); this.out.base(0, 0, false); return; }

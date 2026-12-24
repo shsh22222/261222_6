@@ -99,7 +99,7 @@ small{font-size:13px}
 #toast.on{transform:translate(-50%,0);visibility:visible}#toast b{font:400 17px/1.3 var(--pop);display:block}
 
 /* ---- 試合中 ---- */
-#hud{position:fixed;inset:0;pointer-events:none}
+#hud{position:fixed;inset:0;pointer-events:none;padding-bottom:var(--bot)}
 #board{position:absolute;top:calc(var(--top) + 8px);left:50%;transform:translateX(-50%);display:flex;align-items:center;background:#fff;border-radius:99px;padding:4px;box-shadow:0 5px 0 rgba(58,36,48,.2)}
 .side{display:flex;align-items:center;gap:6px;position:relative}
 .side img{width:50px;height:50px;flex:none;object-fit:cover;border-radius:50%;background:var(--c,#eee)}
@@ -132,7 +132,7 @@ small{font-size:13px}
 @keyframes pop{0%{transform:translate(-50%,-50%) rotate(var(--r,-6deg)) scale(.3);opacity:0}16%{transform:translate(-50%,-50%) rotate(var(--r,-6deg)) scale(1.22);opacity:1}28%,72%{transform:translate(-50%,-50%) rotate(var(--r,-6deg)) scale(1);opacity:1}100%{transform:translate(-50%,-95%) rotate(var(--r,-6deg)) scale(.96);opacity:0}}
 #cut{position:fixed;inset:0;overflow:hidden;pointer-events:none;background:rgba(40,16,44,.45)}
 #cut .band{position:absolute;left:-10%;right:-10%;top:33%;height:27%;min-height:170px;max-height:260px;background:repeating-linear-gradient(100deg,rgba(255,255,255,.22) 0 14px,transparent 14px 44px),var(--c);transform:rotate(-7deg);display:flex;align-items:center;justify-content:center;gap:4px;border-block:8px solid #fff;animation:band .8s both}
-#cut img{height:min(125%,46vw);width:auto;max-width:none;flex:none;animation:cutI .8s both}
+#cut img{height:min(125%,38vw);width:auto;max-width:none;flex:none;animation:cutI .8s both}
 #cut div div{color:#fff;font:400 clamp(26px,8vw,44px)/1.1 var(--pop);text-shadow:0 4px 0 var(--ink),3px 0 0 var(--ink),-3px 0 0 var(--ink),0 -3px 0 var(--ink)}
 #cut div div{white-space:nowrap;flex:none}#cut small{display:block;font-size:17px;padding-bottom:6px}#cut b{font-weight:400;display:block}
 #cut.foe .band{flex-direction:row-reverse}
@@ -264,7 +264,16 @@ body.tip #talk{opacity:0}
 @media(max-width:374px){.two img{width:50px;height:50px}.two img+img{margin-left:-22px}.card .two+.t h3{font-size:16px}.card .two+.t p{white-space:nowrap;font-size:14px}}
 @media(orientation:landscape) and (max-height:560px){#vs>*{width:47%;margin-left:auto;margin-right:0}#vs .btn{min-height:46px}#vs{gap:8px}}
 @media(orientation:landscape) and (max-height:520px){#review .box{grid-template-columns:1fr 1fr;align-items:center;gap:8px 10px;padding:12px}#review .nums{grid-column:1/3}#review .quip{font-size:15px}#review .note{margin:0}#review .row .btn{min-height:46px}#review .why img,#review .new img{width:44px;height:44px}#review .why p{font-size:14px;line-height:1.45}#review .box>:last-child:nth-child(even){grid-column:auto}}
-@media(orientation:landscape) and (max-height:520px){#rally{right:auto;left:14px;top:14px}}
+@media(orientation:landscape) and (max-height:520px){#rally{right:auto;left:max(14px,env(safe-area-inset-left,0px));top:14px}}
 .duo.fun .side svg{width:46px;height:46px}.duo.fun .side.foe svg{right:25px}
 @media(max-width:374px){.duo.fun .side svg{width:38px;height:38px}.duo.fun .side.foe svg{right:17px}}
-@media(orientation:landscape) and (max-height:520px){.left #rally{left:auto;right:14px}}
+@media(orientation:landscape) and (max-height:520px){.left #rally{left:auto;right:max(14px,env(safe-area-inset-right,0px))}}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}.scr{touch-action:manipulation}
+
+@media(max-width:480px){#board{left:10px;transform:none}.duo .mid{min-width:3.5em}}
+.key span{font-size:calc(14*var(--u))}
+@media(orientation:landscape) and (max-height:520px){#call{top:74%}#title .logo{align-self:start;font-size:clamp(34px,5.6vw,56px)}}
+
+/* メダルと絆 */
+.md{display:inline-flex;gap:4px;vertical-align:middle}.md i{width:16px;height:16px;border-radius:50%;border:2px dashed rgba(58,36,48,.3)}.md i.on{border:2px solid #c97a00;background:radial-gradient(circle at 35% 30%,#fff3b0,#ffc21a 60%)}.ht{color:#e0356b;letter-spacing:1px}.ht s{color:#d9cfd3;text-decoration:none}
+.bond{display:flex;align-items:center;gap:8px;font-size:14px;line-height:1.35}.bond img{width:40px;height:40px;object-fit:contain}

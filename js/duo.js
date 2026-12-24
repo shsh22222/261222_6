@@ -15,7 +15,7 @@
     constructor(o) {
       super(Object.assign({ mode: 'duo', A: 11 }, o)); this.solo = !!o.solo; this.fun = this.solo || !!o.fun; if (this.solo) this.ai = Object.assign({}, Solo.AI, o.solo.ai);
       this.lvs = (o.lv || [null, '3.0', '3.5', '3.0']).map(k => (k ? T.LEVELS[k] : null));
-      this.a = (this.solo ? [0, 1] : [0, 1, 2, 3]).map(i => { const L = this.solo ? null : this.lvs[i], v = i ? (this.solo ? o.solo.speed || 5 : L.spd + 0.35) : this.me.speed * (this.solo ? 1 : 0.9); return Object.assign(this.actor(i % 2, v), { i, lv: L, st: Object.assign({ atk: 1, lob: 0, drive: 0, dink: 0, wild: 0, poach: 0, rush: 1 }, (o.style || [])[i]) }); });
+      this.a = (this.solo ? [0, 1] : [0, 1, 2, 3]).map(i => { const L = this.solo ? null : this.lvs[i], v = i ? (this.solo ? o.solo.speed || 5 : L.spd + 0.35) : this.me.speed * (this.solo ? 1 : 0.9); return Object.assign(this.actor(i % 2, v), { i, lv: L, st: Object.assign({ atk: 1, lob: 0, drive: 0, dink: 0, wild: 0, poach: 0, rush: 1 }, (o.style || [])[i], i === 2 && o.skill) }); }); if (this.a[2] && this.a[2].st.run) this.a[2].speed += this.a[2].st.run; // skill=味方のとくぎ(data.js)
       this.sc = new Score({ doubles: !this.solo, rally: this.solo || o.rally, target: o.target || 11, cap: o.cap || 0, first: o.first || 0 }); this.score = this.sc.pts;
       this.log = []; this.pts = []; this.foot = []; this.cur = []; this.own = [null, null]; this.arr = 0; this.goal = null; this.serveT = this.solo ? 1.3 : 1.7; this.go = null;
     }
@@ -63,8 +63,8 @@
       return m;
     }
     afterHit(a) {
-      const t = 1 - a.side; this.predict(); this.go = null;
-      for (const o of this.pair(t)) { const run = Math.hypot(o.vx, o.vz); if (o.i) o.wait = (o.lv ? o.lv.react * 0.55 : this.ai.react) * this.tempo + 0.1 * clamp(run / 3.5, 0, 1) * this.tempo; }
+      const t = 1 - a.side; this.predict(); this.go = null; if (a.i) this.read = 0; const eye = this.read > 0 ? 0.35 : this.read < 0 ? 1.7 : 1; // 読まれていると、相手の一歩目が速い
+      for (const o of this.pair(t)) { const run = Math.hypot(o.vx, o.vz); if (o.i) o.wait = (o.lv ? o.lv.react * 0.55 * (t ? eye : 1) : this.ai.react) * this.tempo + 0.1 * clamp(run / 3.5, 0, 1) * this.tempo; }
       this.arr = this.rally <= 2 ? 0.5 : this.arrive(t);
       this.choose(t); this.formRecv(t); this.formHit(a.side);
       const e = this.cur[this.cur.length - 1]; if (e) { e.arr = this.arr; e.land = this.land; e.inn = !!this.land && this.inCourt(this.land.x, this.land.z) && this.land.z * (a.side ? -1 : 1) < 0; if (e.light) e.grade = T.grade(e.light, e.id, this.arr, e.inn); }
@@ -82,7 +82,9 @@
         mid = Math.abs(px - (L + Rr) / 2) < 0.75; pick = px <= m.line ? l : r; const ot = pick === l ? r : l;
         const P = plans[hit(pick)], Q = plans[hit(ot)], d = (o, p) => Math.hypot(p.x - o.x, p.z - o.z), near = d(pick, P) - d(ot, Q);
         if (near > 1.1 || (P.margin < -0.02 && Q.margin > P.margin + 0.1)) pick = ot;
+        else if (t && this.fly && this.a[this.fly.i] === ot && Q.vol && Q.margin > 0) pick = ot; // 飛び出しが当たった
         else if (ot.st.poach && near > -0.4 && Q.vol && Q.margin > 0.15 && this.rng() < ot.st.poach) pick = ot; // ポーチ
+        else if (!t && b.kind === 'lob' && c[1].st.back && plans[1].margin > 0.1) pick = c[1]; // とくぎ: ロブは味方がとる
         else if (ot.i === 0 && near > 0.25) pick = ot; // 近くにいるなら、自分の球
       } else pick = plans[0] ? c[0] : plans[1] ? c[1] : null;
       if (pick && pick.lv && mid && !out && this.rng() < pick.lv.gap * (t ? 1 : 0.4)) { pick = null; this.gapped = true; } else this.gapped = false; // お見合い
@@ -92,6 +94,10 @@
         for (const o of c) if (o !== n) { o.tx = o.x; o.tz = o.z; }
       }
       if (b.special && pick && pick.lv && this.rng() > clamp((t ? 0.1 : 0.35) + pick.lv.leaveOut * 0.35 + S.SPECIALS[b.special].def, 0, 0.9)) pick = null; // ひっさつは、追いかけても取れないことがある
+      if (b.id === 'smash' && b.kind === 'smash' && pick && pick.lv && pick.plan && !out) { // スマッシュ: 走らされた分だけ取れなくなる。味方(前)の頭ごしや、2人の間は取りにくい
+        const far = Math.hypot(pick.plan.bx - pick.x, pick.plan.bz - pick.z), full = clamp((b.pw - 0.7) / 0.3, 0, 1); if (this.rng() > clamp(pick.lv.dig - 0.17 * far - 0.15 * full, 0.08, 0.9)) { pick = null; this.beaten = true; } }
+      if (t && this.fly && pick && this.land && this.rally > 3 && b.id !== 'dink' && this.land.x * this.fly.home > 1.1 && this.rng() < 0.65) { this.emit('behind', { i: this.fly.i }); pick = null; } // 飛び出した逆を抜いた
+      if (pick && t && !out && b.by === 2 && ['smash', 'speedup', 'counter'].includes(b.id) && this.rng() < (this.a[2].st.finish || 0)) { pick.wait = 0.45; pick = null; } // とくぎ: 決め役
       for (const o of c) if (o !== pick) o.plan = null;
       this.own[t] = pick; if (pick) this.emit('mine', { i: pick.i, side: t, mid, vol: pick.plan.vol });
     }
@@ -99,6 +105,7 @@
       const h = this.own[t], s = t ? -1 : 1; if (!h || this.solo) return; const o = this.mate(h), p = h.plan, b = this.ball;
       if (this.rally === 1) return;
       const id = T.ideal({ phase: 'theirs', hitX: p.bx * s, hitZ: p.bz * s, hitter: this.lr(t)[0] === h ? 'left' : 'right', lob: b.kind === 'lob' && Math.abs(p.bz) > 4.4, shot: this.rally + 1 });
+      if (t && this.fly && this.a[this.fly.i] === h && p.vol) { this.send(o, { x: this.fly.home * s * 1.6, z: Math.max(LINE + 0.6, this.at(o).z) }); return; }
       const me = this.lr(t)[0] === o ? id.left : id.right, z = this.rally === 2 ? Math.max(me.z, 6.4) : me.z;
       if (!o.i) this.goal = Object.assign({ why: id.why, th: 'green' }, flip(t, { x: me.x, z }));
       this.send(o, { x: me.x + this.err(o), z });
@@ -132,6 +139,11 @@
       const b = this.ball, s = a.side ? -1 : 1, p = a.plan, f = this.pair(1 - a.side).map(o => flip(a.side, o));
       return { solo: this.solo, shot: this.rally + 1, x: b.x * s, y: b.y, z: b.z * s, v: Math.hypot(b.vx, b.vy, b.vz), vol: b.bounces === 0, margin: p ? p.margin : 0, foes: f, mate: this.solo ? null : this.at(this.mate(a)) };
     }
+    get fly() { return this.lurkN === this.rally - 1 ? this.out : null; } // いまの球を打つ直前に飛び出した相手
+    lurk(p) { // p=自分の打点の予定。打つ0.45秒前に1回だけ決める
+      if (this.solo || this.rally < 3 || this.lurkN === this.rally || p.t - this.t > 0.45 * this.tempo) return; this.lurkN = this.rally; this.out = null;
+      for (const a of this.pair(1)) { const q = this.mate(a); if (!a.st.poach || -a.z > 3.3 || -q.z > 4.5 || this.rng() > a.st.poach) continue; this.out = { i: a.i, home: Math.sign(a.x - q.x) || 1 }; a.tx = a.x - this.out.home * 1.5; a.tz = -LINE; this.emit('poach', { i: a.i, home: this.out.home }); return; }
+    }
     contact() {
       const t = 1 - this.ball.hitter, o = this.own[t]; if (t === 0 && this.hero()) return;
       if (o && o.i && o.plan && this.t >= o.plan.t) { if (this.o.drill && t === 1) return this.endDrill(); this.hitBot(o); }
@@ -154,12 +166,13 @@
     /* ---- 味方と相手 ---- */
     hitBot(a) {
       if (this.solo) return Solo.hit(this, a);
+      if (this.ball.bounces === 0) { const k = a.side ? -1 : 1; a.z = k * Math.max(a.z * k, COURT.K + 0.21); }
       const b = this.ball, s = a.side ? -1 : 1, L = a.lv, st = a.st, p = a.plan, c = this.ctx(a), l = T.light(c), r = this.rng(), shot = c.shot;
       if (this.fun && a.side) this.addGauge(1, 5 * (this.o.foeG || 1));
       if (this.fun && a.i === 1 && this.gauge[1] >= 100 && this.rally > 3 && p.margin > 0 && !this.o.drill) { const pwr = b.pw; this.resetBall(b, 1); this.fireSpecial(1, this.a[this.rng() < 0.7 ? 0 : 2].x + this.rnd(-1.3, 1.3)); this.knock(a, pwr); this.record(a, 'special', 'special', 2, l, { margin: p.margin, vol: c.vol, y: c.y, v: c.v }); return this.afterHit(a); } // 相手の1人目だけが使う
-      const pw = b.pw, easy = c.vol && c.z < 3.2 && c.y > 0.85 ? CHEST : 1, stress = (clamp(1 - p.margin / 0.45, 0, 1) + clamp((c.v - 11) / 8, 0, 0.8) + 0.3 * pw) * easy, hard = 1 + 1.1 * stress; // 速くても、胸の高さに来た球は返しやすい。足元なら難しい
+      const pw = b.pw, easy = c.vol && c.z < 3.2 && c.y > 0.85 ? CHEST : 1, stress = (clamp(1 - p.margin / 0.45, 0, 1) + clamp((c.v - 11) / 8, 0, 0.8) + 0.3 * pw) * easy, rd = a.side && b.by === 0 ? this.read : 0, hard = (1 + 1.1 * stress) * (rd > 0 ? 0.45 : rd < 0 ? 1.5 : 1); // 速くても、胸の高さに来た球は返しやすい。足元なら難しい
       let id, miss, flt = 0;
-      const attack = (pr, hit, soft) => (this.rng() < clamp(pr * st.atk, 0, 0.97) ? hit : soft);
+      const attack = (pr, hit, soft) => (this.rng() < clamp(pr * st.atk + (rd > 0 ? 0.35 : 0), 0, 0.97) ? hit : soft);
       if (shot === 2) { id = 'deep'; miss = L.retMiss; }
       else if (l.id === 'smash') id = attack(L.atkGreen + 0.08, 'smash', 'drop');
       else if (l.id === 'late') id = r < 0.3 + st.lob ? 'lob' : 'reset';
@@ -174,12 +187,16 @@
       flt = { drop: L.dropFloat, reset: L.resetFloat, dink: L.dinkFloat }[id] || 0;
       if ((id === 'drive' || id === 'speedup') && l.color === 'red') miss *= 1.5;
       if (this.rally > 14) miss *= 1 + (this.rally - 14) * 0.05;
-      miss = clamp(miss * hard * (a.side ? this.o.foeErr || 1 : 0.62), 0, 0.7); flt = clamp(flt * hard, 0, 0.8);
+      miss = clamp(miss * hard * (a.side ? this.o.foeErr || 1 : 0.62), 0, 0.7); flt = clamp(flt * hard, 0, 0.8); if (st.calm && SOFT.includes(id)) { miss *= 0.35; flt *= 0.25; } if (st.cheer && this.fun) this.addGauge(0, st.cheer); // とくぎ: 落ち着き / 応援
       const bad = this.rng() < miss, wild = !bad && (id === 'drive' || id === 'speedup') && c.y < 1.1 && this.rng() < st.wild, up = this.rng() < flt;
       const xs = c.foes.map(f => f.x).sort((u, w) => u - w), midX = (xs[0] + xs[1]) / 2, deep = c.foes[-c.foes[0].z >= -c.foes[1].z ? 0 : 1];
       let x, z, Tm, m = 0.1; const cz = c.z, sx = Math.sign(c.x) || 1, jit = this.rnd(-1, 1) * L.posErr;
+      const bz = c.foes.map(f => -f.z), D1 = Math.max(...bz), hunt = id === 'smash' && D1 > 3.6;
       this.resetBall(b, a.side);
-      if (id === 'deep') { const d = this.rng() < L.retDeep; z = d ? this.rnd(5.1, 6.0) : this.rnd(3.6, 4.9); x = this.rnd(-1.7, 1.7); Tm = this.rnd(1.25, 1.55); m = 0.3; }
+      if (hunt) { // うしろに人がいるときの決め球: 2人から遠い所へ角度をつける
+        let bs = -1; for (let k = 0; k < 4 + L.dig * 20; k++) { const X = this.rnd(-2.75, 2.75), Z = this.rnd(3.2, 6.3), g = Math.min(...c.foes.map(f => Math.hypot(f.x - X, (-f.z - Z - 0.5) * 1.15))); if (g > bs) { bs = g; x = X; z = Z; } }
+        const v = Math.min(L.sp * 1.4, F.vmax(c.y, cz, b.x, 0.06, z) * 0.97); Tm = Math.max(0.34, Math.hypot(cz + z, x - b.x) / v); m = 0.06; b.s = 1; b.e = 0.42; }
+      else if (id === 'deep') { const d = this.rng() < L.retDeep; z = d ? this.rnd(5.1, 6.0) : this.rnd(3.6, 4.9); x = this.rnd(-1.7, 1.7); Tm = this.rnd(1.25, 1.55); m = 0.3; }
       else if (id === 'lob') { x = this.rnd(-1.8, 1.8); z = this.rng() < 0.75 ? this.rnd(5.2, 6.2) : this.rnd(3.8, 4.8); Tm = this.rnd(1.6, 1.85); m = 0.7; }
       else if (SOFT.includes(id)) {
         const k = this.rng(); x = k < L.dir[0] ? -sx * this.rnd(1.1, 2.3) : k < L.dir[0] + L.dir[1] ? this.rnd(-0.6, 0.6) : clamp(c.x, -2.3, 2.3); x += jit * 0.5;
@@ -189,12 +206,12 @@
         z = id === 'smash' ? this.rnd(4.2, 5.5) : this.rnd(4.2, 5.6); const v = Math.min(L.sp * (id === 'smash' ? 1.2 : id === 'counter' ? 0.95 : 1), F.vmax(c.y, cz, b.x, 0.06, 6.2) * 0.95), low = clamp((0.8 - c.y) / 0.4, 0, 1);
         Tm = Math.max(0.38, (cz + z) / v) * (1 + 0.15 * low); m = 0.06 + 0.18 * low; b.s = id === 'smash' ? 1 : 2.5;
       }
-      const w = flip(a.side, { x, z: -z }), loose = bad && shot > 2 && this.rng() < (a.side ? 0.55 : 0.35); // 打ちそこねの多くは、ネットやアウトではなく「浮いた球」= 次の人の決めどころになる
+      const w = flip(a.side, { x, z: -z }), loose = bad && shot > 2 && this.rng() < (a.side ? this.o.loose || 0.55 : 0.35); // 打ちそこねの多くは、ネットやアウトではなく「浮いた球」= 次の人の決めどころになる
       if (loose) { const f = c.foes[a.side && this.rng() < 0.65 ? 0 : this.rng() < 0.5 ? 0 : 1], q = flip(a.side, { x: clamp(f.x + this.rnd(-1, 1), -2.5, 2.5), z: -this.rnd(2.9, 4.4) }); id = 'float'; this.launch(b, q.x, q.z, this.rnd(1.2, 1.4), true, 0.55); }
       else if (bad && this.rng() < (SOFT.includes(id) ? 0.62 : 0.5)) { const tn = Math.max(0.3, cz / 9); this.launch(b, b.x * 0.7, -s * 0.4, tn, false); b.vy = (0.5 - b.y) / tn + 4.9 * tn; } // ネット
       else if (bad || wild) { const wide = !wild && this.rng() < 0.4; this.launch(b, wide ? Math.sign(w.x || 1) * this.rnd(3.35, 3.8) : w.x * 0.8, -s * (wide ? Math.max(z, 2.6) : this.rnd(7.15, 8.3)), wide ? Tm : Math.max(0.55, (cz + 7.6) / (L.sp * 0.95)), true, 0.12); }
       else this.launch(b, w.x, w.z, Tm, true, m);
-      b.pw = id === 'smash' ? 0.8 : id === 'drive' || id === 'speedup' ? 0.4 : 0; this.knock(a, pw);
+      b.pw = id === 'smash' ? (st.heavy ? 1 : 0.8) : id === 'drive' || id === 'speedup' ? 0.4 : 0; this.knock(a, pw);
       this.record(a, up && !bad ? 'pop' : LOOK[id], id, bad ? 0 : 2, l, { bad, up, wild, margin: p.margin, vol: c.vol, y: c.y, v: c.v }); this.afterHit(a);
     }
 

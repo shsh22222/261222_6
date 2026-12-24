@@ -8,6 +8,6 @@ const row = (name, mk) => {
   } console.log(out);
 };
 const { duoOpts, soloOpts } = D;
-if (what === 'cup' || what === 'side') D.CUP.forEach((m, i) => { if (only === undefined || +only === i) row(m.foe, k => { const c = D.cast(i, 'ham', ['ham', 'usa', 'pen', 'kero', 'neko', 'pan', 'shiba'].slice(0, i + 1)); return D.cupOpts(i, 0, 0, what === 'side', { me: D.CHARS.ham.me, first: k % 2, special: ['cannon', D.CHARS[m.foe].special], style: ['ham', c.foes[0], c.mate, c.foes[1]].map(q => D.NATURE[q]) }); }); });
+if (what === 'cup' || what === 'side') D.CUP.forEach((m, i) => { if (only === undefined || +only === i) row(m.foe, k => { const c = D.cast(i, 'ham', ['ham', 'usa', 'pen', 'kero', 'neko', 'pan', 'shiba'].slice(0, i + 1)); return D.cupOpts(i, 0, 0, what === 'side', { me: D.CHARS.ham.me, first: k % 2, special: ['cannon', D.CHARS[m.foe].special], skill: D.SKILL[c.mate].v, style: ['ham', c.foes[0], c.mate, c.foes[1]].map(q => D.NATURE[q]) }); }); });
 else if (what === 'ladder') D.LADDER.forEach((m, i) => { if (only === undefined || +only === i) row(m.foe, k => soloOpts(i, 0, 0, { me: D.CHARS.ham.me, first: k % 2, special: ['cannon', D.CHARS[m.foe].special] })); });
 else Object.keys(D.LV).forEach(lv => { if (only === undefined || only === lv) { const ids = Object.keys(D.NATURE); row(lv, k => duoOpts(lv, { target: 7, first: k % 2, me: D.CHARS.ham.me, style: [{}, D.NATURE[ids[k % 8]], D.NATURE.pen, D.NATURE[ids[(k * 3 + 2) % 8]]] })); } });

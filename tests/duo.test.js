@@ -21,13 +21,13 @@ test('2点差がつくまで終わらない', () => {
   s.win(0); assert.deepEqual(s.pts, [6, 4]); assert.ok(s.over());
 });
 test('試合の中でも、全員が得点どおりの側に立ち、サイドアウト後は右から始まり、対角の人が受ける', () => {
-  let n = 0; for (const rally of [false, true]) for (let k = 0; k < 4; k++) play({ target: 5, rally, lv: [null, '3.5', '3.5', '3.5'], first: k % 2 }, '中級', 40 + k, (e, s) => {
+  let n = 0; const served = new Set(); for (const rally of [false, true]) for (let k = 0; k < 4; k++) { let last; play({ target: 5, rally, lv: [null, '3.5', '3.5', '3.5'], first: k % 2 }, '中級', 40 + k, (e, s) => {
     if (e.type !== 'ready') return; n++; const sv = s.a[e.by], rc = s.a[e.recv], f = sv.side ? -1 : 1; assert.equal(sv.side, e.server); assert.notEqual(sv.side, rc.side);
     for (const t of [0, 1]) assert.equal(s.a[s.sc.even[t]].x * (t ? -1 : 1) > 0, s.score[t] % 2 === 0, `最初に右だった人は、偶数で右 ${e.call}`);
     if (!rally && s.sc.sn === 1 && !s.pts.some(p => p.was.team === sv.side && p === s.pts[s.pts.length - 1])) assert.ok(sv.x * f > 0, `サイドアウト後は右から ${e.call}`);
-    if (rally) assert.equal(sv.x * f > 0, s.score[sv.side] % 2 === 0, `ラリー制は点の偶数で右 ${e.call}`); assert.ok(sv.x * rc.x < 0, '受ける人は対角');
-    if (!rally) assert.match(e.call, /^\d+-\d+-[12]$/); });
-  assert.ok(n > 40);
+    if (rally) { if (last !== undefined && last !== sv.side) { assert.ok(sv.x * f > 0, `ラリー制でも、サイドアウト直後は右から ${e.call}`); } last = sv.side; served.add(e.by); } assert.ok(sv.x * rc.x < 0, '受ける人は対角');
+    if (!rally) assert.match(e.call, /^\d+-\d+-[12]$/); }); }
+  assert.ok(n > 40); assert.equal(served.size, 4, 'ラリー制でも、4人ともサーブが回る');
 });
 test('ツーバウンド: 2打目と3打目は、必ず1回はずんだ球を打つ', () => {
   let n = 0; for (let k = 0; k < 6; k++) { const { sim } = play({ target: 5, lv: [null, '4.0', '4.0', '4.0'] }, '上級', 70 + k); for (const e of sim.log) if ((e.n === 2 || e.n === 3) && !['serve', 'feed'].includes(e.kind)) { n++; assert.ok(!e.vol, `${e.n}打目がボレー`); } } assert.ok(n > 40);
@@ -76,4 +76,26 @@ test('フリー対戦のダブルスでは、ひっさつは使えない', () =>
 });
 test('味方の方へ来た球でも、近くまで走ってボタンを押せば自分が打てる。押さなければ味方が打つ', () => {
   for (const mine of [true, false]) { const s = new Run({ mode: 'duo', target: 99, lv: [null, '3.5', '4.5', '3.5'], rng: rngOf(3) }); s.startRally(); s.o.drill = true; s.drill({ me: mine ? [0.8, 3.8] : [-1.6, 5.2], mate: [1.7, 5.4], foes: [[-1.5, -2.6], [1.5, -2.6]], shot: 7, from: [0.5, 0.8, -2.4], to: [1.5, 4.2], T: 1.5, margin: 0.5 }); s.o.drill = false; assert.ok(s.makePlan(2)); s.own[0] = s.a[2]; if (mine) s.press('drive'); let by = -1; for (let i = 0; i < 500 && by < 0; i++) { s.step(1 / 120); for (const e of s.drain()) if (e.type === 'hit' && e.side === 0) by = e.by; } assert.equal(by, mine ? 0 : 2); }
+});
+const cupSim = (o, seed) => { const s = new Run(D.cupOpts(3, 0, 0, false, Object.assign({ rng: rngOf(seed || 5), first: 1, special: ['cannon', 'curve'] }, o))); s.startRally(); return s; };
+test('相手のサーブを待つ間にボタンを押して離しても、押しっぱなしにならない', () => {
+  const s = cupSim(); s.press('drive'); assert.ok(s.arm.held); s.release('drive'); assert.equal(s.arm.held, false);
+});
+test('試合が始まってすぐの連打では、サーブが出ない', () => {
+  const s = cupSim({ first: 0 }); assert.equal(s.sv, 0); s.press('drive'); assert.ok(s.toss < 0); for (let i = 0; i < 80; i++) s.step(1 / 120); s.press('drive'); assert.ok(s.toss >= 0);
+});
+test('構えている間にネットインしても止まらず、構えを組みなおす', () => {
+  const s = new Run({ mode: 'duo', target: 99, lv: [null, '3.5', '3.5', '3.5'], rng: rngOf(2) }); let n = 0; for (let k = 0; k < 12; k++) {
+    s.o.drill = true; s.drill({ me: [0.8, 4], mate: [-1.6, 4], foes: [[-1.5, -2.6], [1.5, -2.6]], shot: 7, from: [0.5, 0.8, -2.4], to: [0.8, 4.4], T: 1.4, margin: 0.5 }); s.o.drill = false; s.press('drive');
+    for (let i = 0; i < 400; i++) { s.step(1 / 120); if (s.planted && s.ball.z > -1) { n++; s.ball.vx *= 0.4; s.ball.vz *= 0.4; s.predict(); s.replan(); break; } } for (let i = 0; i < 300; i++) s.step(1 / 120); assert.ok(Number.isFinite(s.a[0].x + s.ball.z)); } assert.ok(n > 6, `構え${n}回`);
+});
+test('同じ球が3回つづくと読まれ、久しぶりの打ち方が合うと、うらをかく。ディンクの我慢は5回まで読まれない', () => {
+  const s = cupSim(); s.rally = 6; const go = (k, x, c) => { s.reading(k, x, !!c); return s.read; };
+  assert.deepEqual([go('drive', 2), go('drive', 2), go('drive', 2)], [0, 0, 1]); assert.equal(go('drive', -2), 0); assert.equal(go('dink', 0, true), -1);
+  s.hist = ['driveR', 'driveR']; s.reading('drive', 2, false, true); assert.equal(s.read, 0, 'スマッシュは読まれない');
+  s.hist = []; assert.deepEqual([1, 2, 3, 4, 5].map(() => go('dink', 2)), [0, 0, 0, 0, 0]); assert.equal(go('dink', 2), 1);
+});
+test('メダルと絆: 勝つ・お題・2周目の3つ。ハートは5つまで', () => {
+  const s = cupSim(); s.stats.chance = 5; assert.equal(D.MEDAL(0, s, 0), 3); s.stats.chance = 0; assert.equal(D.MEDAL(0, s, 1), 5); assert.equal(D.TASK.length, D.CUP.length); assert.deepEqual([0, 2, 20, 999].map(D.heart), [0, 1, 5, 5]);
+  for (const k in D.CHARS) if (k !== 'kame') { assert.ok(D.SKILL[k] && D.BOND[k].length === 5, k); } D.CUP.forEach((m, i) => { for (const [who] of D.CHAT[i]) assert.ok([m.foe, m.w].includes(who), m.name); });
 });
