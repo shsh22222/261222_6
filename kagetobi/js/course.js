@@ -68,6 +68,16 @@
       const ox = this.x; this.plat(13); this.secs.push({ x: ox + 5.5, key: 'heki' }); this.add({ t: 'spider', up: 1, x: ox + 7.6, y0: this.y, y1: this.y + h1, to: 'tsuna' }); this.tower = this.y; this.towerX = ox - 4; this.ropeY = this.y + h1 - 2; this.y += h1 - 0.6; this.x = ox + 7.6; this.secs.push({ x: ox + 8.6, key: 'rope' });
       this.rope(1.9, h2, { id: 'tsuna', btn: 1 }); this.y += 0.9; this.goalAt = { x: ox + 11.3, y: this.y }; this.add({ t: 'goal', x: ox + 11.3, y: this.y, btn: 1, top: 1, th: this.y - this.tower }); this.x = ox + 14; return this;
     }
+    /* 季節の塔: [種類, 高さ m か段数] を下から積む。床(13m)も一緒に置き、最後はかならず綱と頂上のボタン */
+    tall(L) {
+      const ox = this.x, y0 = this.y; this.plat(13); this.tower = y0; this.towerX = ox - 4; this.ropeY = -9; let y = y0;
+      L.forEach(([k, h], i) => {
+        const last = i === L.length - 1, o = { id: 't' + i, to: last ? undefined : 't' + (i + 1), sky: 1 }, b = i ? y - 0.6 : y;
+        if (i === 0) this.secs.push({ x: ox + (k === 'rope' ? 7.4 : 5.5), key: k }); else if (k === 'rope' && this.ropeY < 0) { this.ropeY = y - 2; this.secs.push({ x: ox + 8.6, key: 'rope' }); }
+        if (k === 'salmon') { this.add(Object.assign(o, { t: 'salmon', x: ox + 7.6, y: y + 2.6, n: h, gap: 0.72, y0: y })); y += h * 0.72 + 0.9; } else { this.add(Object.assign(o, k === 'heki' ? { t: 'spider', up: 1, x: ox + 7.6 } : { t: 'rope', x: ox + 9.5 }, { y0: b, y1: y + h }, last ? { btn: 1 } : {})); y += h; }
+      });
+      this.y = y + 0.9; this.goalAt = { x: ox + 11.3, y: this.y }; this.add({ t: 'goal', x: ox + 11.3, y: this.y, btn: 1, top: 1, th: this.y - y0 }); this.x = ox + 14; return this;
+    }
     /* 終わりのない綱: 綱と両壁を 10m ずつ交互に、n 回つなぐ */
     endlessRope(n) {
       this.plat(13); this.tower = this.y; this.towerX = -9; this.ropeY = -9; this.secs.push({ x: 7.4, key: 'rope' }); this.add({ t: 'spire', x: 9.6, y: this.y }); let y = this.y;
@@ -151,9 +161,44 @@
       .sec('lift').lift(3, 30, 0.2, 0.3).lift(7, 40, 0.155, 0.32).plat(11).sec('fbar').fbar(5, 1.9).plat(6).sec('cliff').cliff([[2.8, 0], [2.6, 0.5, 1], [2.6, -0.4, 1]]).plat(6)
       .sec('chime').chime(3.2, 7, 1.5, 0.5).gap(4.6, -0.3).plat(7).sec('pipe').pipe(13, 2.8).plat(5).spire(8, 12) }
   ];
+  /* ---- 夏・秋・冬の大会。春(いちばん上の四つ)と同じ 1st → 2nd → 3rd → FINAL の形 ---- */
+  const SEASONS = [
+    { k: 'haru', n: '春', w: '跳んで、つかんで、登る。基本の大会', list: HONSEN },
+    { k: 'natsu', n: '夏', w: '水しぶきと風の大会', list: [
+      { id: 'n1', n: '1st STAGE', s: '水の上を、いっきに', sub: '浮き沈みする足場と、長いすべり台があります', theme: 'hon9', limit: 33, y: 10, make: b => b
+        .plat(9).sec('quad').quad(4, 2.1).plat(7).sec('yoyo').gap(2.8).yoyo().gap(2.8).yoyo(0.5).gap(3, 0.8).plat(8).sec('wall').wall(8, 3.4).plat(6).sec('swing').swing(3.8, 3.2).swing(6.6, 3.6).gap(4.6).plat(9)
+        .sec('koi').koi(24, 7, 1.5).gap(7.8, -0.3).plat(9).sec('tobi').gap(4.2).plat(5).gap(4.8, 0.6).plat(8).sec('spider').spider(1.6, 9, 0.8).gap(0, -0.8).plat(10).sec('sori').sori().plat(4).fin(9) },
+      { id: 'n2', n: '2nd STAGE', s: '風に乗って、渡る', sub: '下からの風と、振り子の丸太が待っています', theme: 'hon10', limit: 30, y: 4, make: b => b
+        .plat(8).sec('spider').spider(1.6, 11, 0.8).gap(0, -0.8).plat(6).sec('fan').updraft(10.5, 5, 5.2, 3, 0.62).gap(10.5, 1).plat(8).sec('salmon').salmon(6).plat(7).sec('kendama').ball(4.5, 2.6, 0).ball(8, 2.6, 0.25).plat(13)
+        .sec('lift').lift(3, 30, 0.2, 0.3).lift(7, 50, 0.125, 0.34).plat(10).fin(9) },
+      { id: 'n3', n: '3rd STAGE', s: '長い腕の旅', sub: '時計はありません。筒と棒と棚が続きます', theme: 'hon11', limit: Infinity, rest: 38, y: 9, make: b => b
+        .plat(8).sec('pipe').pipe(13, 2.8).plat(6).sec('fbar').fbar(5, 1.9).plat(6).sec('cliff').cliff([[3.2, 0], [2.8, 0.6, 1], [3.2, 0.4]]).plat(6).sec('spider').spider(1.6, 9, 0.6).gap(0, -0.8).plat(5.5).sec('chime').chime(3.2, 8, 1.5, 0.5).gap(4.6, -0.3).fin(12) },
+      { id: 'n4', n: 'FINAL STAGE', s: 'はしごから、綱へ', sub: '地上から懸垂はしごを上がり、長い綱で頂上へ', theme: 'hon12', limit: 38, climb: 1, y: 4, make: b => b.tall([['salmon', 6], ['rope', 18]]) }] },
+    { k: 'aki', n: '秋', w: '風が鳴る、石垣の大会', list: [
+      { id: 'a1', n: '1st STAGE', s: '丸太と、閉じる扉', sub: '丸太すべりから始まり、扉を抜けて綱を登ります', theme: 'hon13', limit: 33, y: 7, make: b => b
+        .plat(9).sec('log').log(22, 3, [0.3, 0.58, 0.84]).plat(8).sec('drum').gap(2.6, -0.4).drum(0, 1.5).gap(3.2).drum(1, 1.5).gap(3.2, 1.4).plat(7).sec('lion').lion(4, 2.4, 0.58, 0).lion(9, 2.4, 0.58, 0.4).plat(13)
+        .sec('swing').swing(3.8, 3.4).gap(4.8, 0.2).plat(12).sec('sori').sori().plat(4).sec('rope').rope(1.3, 6).gap(2.6, 0.3).fin(11) },
+      { id: 'a2', n: '2nd STAGE', s: '石垣を、駆けのぼれ', sub: '突風に耐えながら、石垣をよじのぼります', theme: 'hon14', limit: 37, y: 4, make: b => b
+        .plat(9).sec('belt').cork(14.62, 2.1, 0.2, 5, 12).belt(14, 5).gap(0, 1.52).plat(6).sec('bamboo').plat(2).bamboo(8, [0.4, 0.75]).plat(8).sec('spider').spider(1.6, 12, 0.6).gap(0, -0.8).plat(7)
+        .sec('salmon').salmon(5).plat(7).sec('lift').lift(3, 40, 0.155, 0.32).lift(7, 50, 0.125, 0.34).plat(10).fin(9) },
+      { id: 'a3', n: '3rd STAGE', s: '指先だけが頼り', sub: '時計はありません。細い棚が何度も出てきます', theme: 'hon15', limit: Infinity, rest: 38, y: 8, make: b => b
+        .plat(8).sec('cliff').cliff([[3.4, 0], [3, 0.6, 1], [3, 0.4, 1]]).plat(6).sec('chime').chime(3.2, 9, 1.5, 0.48).gap(4.6, -0.3).plat(6).sec('cliff').cliff([[2.6, 0, 1], [2.6, 0.7, 1], [2.6, -0.4, 1], [2.6, 0.5, 1]]).plat(6).sec('fbar').fbar(7, 1.9).plat(5.5).sec('pipe').pipe(16, 3.6).fin(12) },
+      { id: 'a4', n: 'FINAL STAGE', s: '壁と綱を、交互に', sub: '両壁、綱、両壁、綱。地上から二十七メートル', theme: 'hon16', limit: 39, climb: 1, y: 4, make: b => b.tall([['heki', 6], ['rope', 7], ['heki', 6], ['rope', 7]]) }] },
+    { k: 'fuyu', n: '冬', w: '静けさと、薄い氷の大会', list: [
+      { id: 'f1', n: '1st STAGE', s: '割れる前に、次へ', sub: '乗るとすぐ割れる薄氷を、止まらずに渡ります', theme: 'hon17', limit: 36, y: 11, make: b => b
+        .plat(9).sec('poi').poi(3).gap(2.8).poi(2).gap(2.4).plat(7).sec('quad').quad(6, 2.1).plat(8).sec('wall').wall(8.5, 3.4).plat(6).sec('koi').koi(22, 6.5, 1.4).gap(7.6, -0.3).plat(8).sec('spider', -0.4).spider(1.6, 9, 0.8).gap(0, -0.8).plat(10).sec('sori').sori().plat(4).sec('rope').rope(1.3, 6).gap(2.6, 0.3).fin(10) },
+      { id: 'f2', n: '2nd STAGE', s: 'いちばん重い扉', sub: '終わりぎわに、六十キロの扉があります', theme: 'hon18', limit: 43, y: 4, make: b => b
+        .plat(8).sec('salmon').salmon(8).plat(7).sec('belt').cork(16.62, 1.9, 0.2, 5, 14).belt(16, 5.6).gap(0, 1.52).plat(7).sec('spider').spider(1.6, 13, 0.6).gap(0, -0.8).plat(6).sec('bamboo').plat(2).bamboo(7, [0.4]).plat(8)
+        .sec('lift').lift(3, 40, 0.155, 0.32).lift(7, 50, 0.125, 0.34).lift(11, 60, 0.11, 0.35).plat(14).fin(9) },
+      { id: 'f3', n: '3rd STAGE', s: '凍える指で', sub: '時計はありません。六つの難所が続きます', theme: 'hon19', limit: Infinity, rest: 38, y: 9, make: b => b
+        .plat(8).sec('fbar').fbar(7, 1.9).plat(6).sec('spider').spider(1.6, 11, 0.6).gap(0, -0.8).plat(6).sec('cliff').cliff([[3, 0, 1], [2.6, 0.7, 1], [3, -0.4, 1]]).plat(6).sec('chime').chime(3.2, 10, 1.5, 0.48).gap(4.6, -0.3).plat(6).sec('pipe').pipe(14, 3).plat(6).sec('cliff').cliff([[2.8, 0, 1], [2.8, 0.5, 1], [2.8, 0.4, 1]]).fin(12) },
+      { id: 'f4', n: 'FINAL STAGE', s: '一本の綱、それだけ', sub: '地上から頂上まで、二十二メートルの綱だけ', theme: 'hon20', limit: 35, climb: 1, y: 4, make: b => b.tall([['rope', 21]]) }] }
+  ];
+  const ALL = HONSEN.concat(URA, SEASONS[1].list, SEASONS[2].list, SEASONS[3].list); // 通し番号 stg: 0〜3 春、4〜7 裏本戦、8〜11 夏、12〜15 秋、16〜19 冬
+  const seasonOf = i => i < 4 ? 0 : i < 8 ? -1 : (i >> 2) - 1, stgOf = (k, r) => k ? 4 + k * 4 + r : r, roleOf = i => i > 3 && i < 8 ? -1 : i % 4; // 季節(裏は -1)、番号、何番目のステージか
   const hc = {};
   function honsen(i) {
-    if (hc[i]) return hc[i]; const s = HONSEN[i] || URA[i - 4], b = new Build(s.y); b.startY = b.y; s.make(b);
+    if (hc[i]) return hc[i]; const s = ALL[i], b = new Build(s.y); b.startY = b.y; s.make(b);
     return hc[i] = b.done({ id: s.id, name: s.n, sub: s.sub, theme: s.theme, limit: s.limit, rest: s.rest, stg: i, tower: b.tower, towerX: b.towerX, ropeY: b.ropeY, climb: s.climb, dark: s.dark, dry: s.dry, sky: s.sky, ki: s.ki });
   }
   /* 初めて開いた人のための、低い塔。FINAL と同じく地上から登り、同じ手順で時計を止める */
@@ -206,6 +251,6 @@
   }
   /* 部品1つだけのコース(検証用) */
   function sample(key, f, seed) { const b = new Build(key === 'koi' ? 12 : 6); b.startY = b.y; b.plat(15).sec(key); SEG[key](b, f, rng(seed)); b.goal(12); return b.done({ id: key, name: key + ' ' + f, theme: 'unga', limit: 60 }); }
-  Y.course = { HON, HONSEN, URA, honsen, first, STAGES, OBST, SEG, stage, endless, sample, Build, rng };
+  Y.course = { HON, HONSEN, URA, ALL, SEASONS, seasonOf, stgOf, roleOf, honsen, first, STAGES, OBST, SEG, stage, endless, sample, Build, rng };
   if (typeof module !== 'undefined') module.exports = Y;
 })(typeof window !== 'undefined' ? window : globalThis);

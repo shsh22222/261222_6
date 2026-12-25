@@ -78,7 +78,7 @@
   /* 回る羽根つきの小型機(足場・的・翼を吊る) */
   function rotor(p, x, y, z, r) { const d = down(M(flat(1), haze('#eef4ff', 0.42), x, y, z, p)); d.scale.setScalar(r); bx([[x, y - 0.08, z, 0.12, 0.16, 0.12]], mat(C.ink), p); const b = Gp(p); b.position.set(x, y + 0.02, z); bx([[0, 0, 0, r * 1.9, 0.03, 0.09]], mat(C.steel2), b); return b; }
   const TALL = { okujo: 1, keikoku: 1 };
-  const NIGHT = { kojo: 1, dome: 1, hon2: 1, hon3: 1, hon4: 1, hon5: 1, hon7: 1 }, BASE = { hon1: C.steel, hon2: C.steel, hon3: '#7d8ac0', hon4: '#6a78b8', hon5: '#3c4878', hon6: '#a07870', hon7: '#6a78b8', hon8: C.steel, unga: C.steel, okujo: C.steel, kojo: '#7d8a9e', keikoku: '#b9a98a', dome: C.steel };
+  const NIGHT = { kojo: 1, dome: 1, hon2: 1, hon3: 1, hon4: 1, hon5: 1, hon7: 1, hon11: 1, hon12: 1, hon15: 1, hon16: 1, hon19: 1, hon20: 1 }, BASE = { hon9: C.steel, hon10: '#a07a98', hon11: '#6a7cc0', hon12: '#4a7a9c', hon13: '#b08a68', hon14: '#a86a58', hon15: '#8a6498', hon16: '#6a5080', hon17: '#a8bcd4', hon18: '#9a98c4', hon19: '#7c98c4', hon20: '#5c80a8', hon1: C.steel, hon2: C.steel, hon3: '#7d8ac0', hon4: '#6a78b8', hon5: '#3c4878', hon6: '#a07870', hon7: '#6a78b8', hon8: C.steel, unga: C.steel, okujo: C.steel, kojo: '#7d8a9e', keikoku: '#b9a98a', dome: C.steel };
 
   function plat(q, th) {
     const g = Gp(), w = q.x1 - q.x0, D = 3; g.position.set((q.x0 + q.x1) / 2, q.y, 0);

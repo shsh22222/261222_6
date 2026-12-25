@@ -1,9 +1,10 @@
 /* 自動探索: 各コースが「落ちずに・時間内に」クリアできることを、本物の物理で確かめる。
-   node kagetobi/tests/solve.js [会場番号1〜5 | 本戦 s1〜s4・裏本戦 s5 s6 s8 | endless シード | parts 0〜7] */
+   node kagetobi/tests/solve.js [会場番号1〜5 | 春 s1〜s4・裏本戦 s5 s6 s8・夏秋冬 s9〜s20 | endless シード | parts 0〜7] */
 const path = require('path'); require(path.join(__dirname, '../js/sim.js')); require(path.join(__dirname, '../js/gym.js')); require(path.join(__dirname, '../js/course.js'));
 const { Sim } = globalThis.YOI.sim, C = globalThis.YOI.course;
 const ACT = [[1, 0], [1, 1], [0, 0], [0, 1]], HOLD = 6; // 0.05秒ごとに入力を選ぶ
-function score(s) { const p = s.p; let v = p.x; if (p.mode === 'bamboo') v += (p.y - s.parts[p.on].y0) * 0.6; if (p.mode === 'swing') v += Math.abs(s.d[p.on].w) * 0.8; if (p.mode === 'rope' || (p.mode === 'spider' && s.parts[p.on].up)) v += (p.ty - s.parts[p.on].y0) * 0.9; if (p.mode === 'salmon') v += p.i * 1.6 + (p.want > 0 ? 0 : 0.2 + Math.min(p.ph, 0.34) * 2); if (p.mode === 'btn') v += 9; s.parts.forEach((q, i) => { if (q.t === 'salmon' && s.d[i].i >= q.n && p.mode !== 'salmon') v += q.n * 1.6 + 2; }); const lf = s.parts.findIndex((q, i) => q.t === 'lift' && !s.d[i].open); if (lf >= 0 && p.mode === 'lift') v += s.d[lf].h * 3 + (s.d[lf].top > 0 ? 2 : 0); v += p.grip * 0.012 - (p.mode === 'ride' ? 40 * Math.max(0, Math.abs(p.a + p.av / Math.sqrt(s.parts[p.on].k)) - 0.8 * s.parts[p.on].c / s.parts[p.on].k) : 0) + (p.y < p.gy - 1 ? -20 : 0) + (p.mode === 'mortar' ? 8 : 0) - s.pen * 6; return v; }
+function score(s) { const p = s.p; let v = p.x; if (s.c.climb && !/^(ground|air|salmon)$/.test(p.mode)) return 20 + (p.mode === 'hop' ? p.y : Math.min(p.ty, p.y + 1)) * 2 + p.grip * 0.012 + (p.mode === 'btn' ? 9 : 0); // 塔は、床からの通算の高さで測る
+  if (p.mode === 'bamboo') v += (p.y - s.parts[p.on].y0) * 0.6; if (p.mode === 'swing') v += Math.abs(s.d[p.on].w) * 0.8; if (p.mode === 'rope' || (p.mode === 'spider' && s.parts[p.on].up)) v += (p.ty - s.parts[p.on].y0) * 0.9; if (p.mode === 'salmon') v += p.i * 1.6 + (p.want > 0 ? 0 : 0.2 + Math.min(p.ph, 0.34) * 2); if (p.mode === 'btn') v += 9; s.parts.forEach((q, i) => { if (q.t === 'salmon' && s.d[i].i >= q.n && p.mode !== 'salmon') v += q.n * 1.6 + 2; }); const lf = s.parts.findIndex((q, i) => q.t === 'lift' && !s.d[i].open); if (lf >= 0 && p.mode === 'lift') v += s.d[lf].h * 3 + (s.d[lf].top > 0 ? 2 : 0); v += p.grip * 0.012 - (p.mode === 'ride' ? 40 * Math.max(0, Math.abs(p.a + p.av / Math.sqrt(s.parts[p.on].k)) - 0.8 * s.parts[p.on].c / s.parts[p.on].k) : 0) + (p.y < p.gy - 1 ? -20 : 0) + (p.mode === 'mortar' ? 8 : 0) - s.pen * 6; return v; }
 /* start から until を越えるまで(null なら終点まで)を探す */
 function search(start, until, W, max) {
   let beam = [{ s: start }], stat = { x: 0 };
@@ -33,7 +34,7 @@ function solve(course, opt) {
 module.exports = { solve };
 if (require.main === module) {
   const a = process.argv[2]; let bad = 0;
-  const list = a === 'endless' ? [C.endless(+(process.argv[3] || 1), 12)] : a && a[0] === 's' ? [C.honsen(+a[1] - 1)] : a === 'parts' ? Object.keys(C.SEG).filter((_, i) => i % 8 === +(process.argv[3] || 0)).flatMap(k => [0, 0.5, 1].map((f, i) => C.sample(k, f, i + 3))) : a ? [C.stage(+a - 1)] : C.STAGES.map((_, i) => C.stage(i));
+  const list = a === 'endless' ? [C.endless(+(process.argv[3] || 1), 12)] : a && a[0] === 's' ? [C.honsen(+a.slice(1) - 1)] : a === 'parts' ? Object.keys(C.SEG).filter((_, i) => i % 8 === +(process.argv[3] || 0)).flatMap(k => [0, 0.5, 1].map((f, i) => C.sample(k, f, i + 3))) : a ? [C.stage(+a - 1)] : C.STAGES.map((_, i) => C.stage(i));
   for (const c of list) {
     const t0 = Date.now(), r = solve(c, c.endless ? { until: c.end - 6 } : {});
     if (!r.ok) bad++; console.log(c.id, c.seed || c.name, r.ok ? 'クリア ' + r.t.toFixed(2) + '秒 / 制限 ' + c.limit : '到達できず x=' + r.stat.x.toFixed(1) + '/' + c.end.toFixed(0) + ' 区間=' + (c.secs[r.stat.sec] || {}).key + ' ' + r.stat.mode, (Date.now() - t0) + 'ms');

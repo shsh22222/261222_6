@@ -188,3 +188,4 @@ h1,h2,h3,p,ol,ul{margin:0}ol,ul{padding:0;list-style:none}i,em,u{font-style:norm
 @media (orientation:landscape){#pro .tap{padding-bottom:calc(26px + var(--sb));gap:12px}#pro .tap b br{display:none}.procl .logo{width:120px}}
 .fin #hint{bottom:auto;top:calc(208px + var(--st))}@media (orientation:landscape){.fin #hint{top:calc(116px + var(--st))}}
 #stg:empty{display:none!important}
+#stg i{font:400 22px/46px var(--f);font-style:normal;color:#ffcf4a}.rule b{font-weight:400;color:#ffcf4a;margin-right:.7em}.tabs button{padding:0}

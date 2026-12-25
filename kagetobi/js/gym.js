@@ -95,7 +95,7 @@
   const CHARGE = 0.34;
   P.salmon = function (run, jump) {
     const p = this.p, q = this.parts[p.on], ty = barY(q, p.i) - HANG; p.x += (q.x - p.x) * 14 * DT; p.gy = Math.min(ty, p.y); p.grip -= 3.2 * DT;
-    if (p.want > 0) { p.want -= DT; p.y += (ty - p.y) * 16 * DT; if (p.want <= 0) { p.side = 0; p.ph = 0; if (p.i >= q.n) { p.want = 0; this.sail(5.6, 7, p.on, 9); this.emit('letgo', 1); } } return; } // 棒が掛かるまで
+    if (p.want > 0) { p.want -= DT; p.y += (ty - p.y) * 16 * DT; if (p.want <= 0) { p.side = 0; p.ph = 0; if (p.i >= q.n) { p.want = 0; if (q.to) { this.emit('top'); this.hopTo(q.to); } else { this.sail(5.6, 7, p.on, 9); this.emit('letgo', 1); } } } return; } // 棒が掛かるまで
     p.y += (ty + (p.ph > 0 ? Math.min(1, p.ph / CHARGE) * -0.12 : 0) - p.y) * 18 * DT;
     if (jump) { if (p.ph < CHARGE && p.ph + DT >= CHARGE) this.emit('full'); p.ph += DT; if (p.ph > CHARGE + 0.8) p.grip -= 7 * DT; return; } if (p.ph <= 0) return; // 満ちたあとは、いつはなしてもよい
     const e = p.ph - CHARGE; p.ph = 0;
