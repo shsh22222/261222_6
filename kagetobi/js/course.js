@@ -10,8 +10,8 @@
     yoyo: { n: '水蜘蛛', h: '浮きあがりで跳ぶ' }, kendama: { n: '揺れ丸太', h: '抜けた直後に走る' }, chime: { n: '鳴子わたり', h: '輪が重なる時に押す' }, fan: { n: '昇り風', h: '風が立ったら跳ぶ' }, kite: { n: 'ムササビ翼', h: '右で上がる' },
     bamboo: { n: '石垣のぼり', h: '左右を交互に', o: 'くり返し押す' }, daruma: { n: 'ほうろく玉乗り', h: '左で前、はなすと後' }, mortar: { n: 'のろし筒', h: '三つ目の音で右' }, goal: { n: '終点', h: 'そのまま駆けこめ' },
     /* ここから本戦の仕掛け */
-    quad: { n: '五段とび', h: '着いた側を押す', o: '着いたら押す' }, log: { n: '丸太すべり', h: '段差で両方押す', o: '段差で押しつづける' }, sori: { n: '反り壁', h: '止まる寸前に跳ぶ' }, salmon: { n: '懸垂はしご', h: '長押し、光ったらはなす' }, spider: { n: '両壁わたり', h: '左右交互、片手は残す', o: 'くり返し押す' }, belt: { n: '逆走ベルト', h: '左は押したまま' },
-    lift: { n: '持ち上げ扉', h: '左は押したまま右を連打', o: '連打する' }, fbar: { n: '飛び棒', h: '前に振れたら右' }, cliff: { n: '指がけ', h: '左右交互、端で待って右', o: 'くり返し、端で輪を待つ' }, pipe: { n: '筒すべり', h: '止まって前に振れたら右' }, rope: { n: '綱登り', h: '左右交互に引く', o: 'くり返し押す' }, heki: { n: '両壁のぼり', h: '左右交互、片手は残す', o: 'くり返し押す' }, button: { n: '終点ボタン', h: '押して時計を止める' }
+    quad: { n: '五段とび', h: '着いた側を押す', o: '着いたら押す' }, log: { n: '丸太すべり', h: '段差で両方押す', o: '段差で押しつづける' }, sori: { n: '反り壁', h: '止まる寸前に跳ぶ' }, salmon: { n: '懸垂はしご', h: '長押し、光ったらはなす' }, spider: { n: '両壁わたり', h: '左右交互、両方はなすと下がる', o: 'くり返し押す' }, belt: { n: '逆走ベルト', h: '左は押したまま' },
+    lift: { n: '持ち上げ扉', h: '左は押したまま右を連打', o: '連打する' }, fbar: { n: '飛び棒', h: '前に振れたら右' }, cliff: { n: '指がけ', h: '左右交互、端で待って右', o: 'くり返し、端で輪を待つ' }, pipe: { n: '筒すべり', h: '止まって前に振れたら右' }, rope: { n: '綱登り', h: '左右交互に引く', o: 'くり返し押す' }, heki: { n: '両壁のぼり', h: '左右交互、両方はなすと下がる', o: 'くり返し押す' }, button: { n: '終点ボタン', h: '押して時計を止める' }
   };
   const HON = { quad: 1, log: 1, sori: 1, salmon: 1, spider: 1, belt: 1, lift: 1, fbar: 1, cliff: 1, pipe: 1, rope: 1 };
 
@@ -125,7 +125,7 @@
   ];
   /* ---- 本戦: 一度落ちたら終わりの四ステージ ---- */
   const HONSEN = [
-    { id: 's1', n: '1st STAGE', s: '百人の大半が消える', sub: '百人が挑み、ほとんどがここで消えます', theme: 'hon1', limit: 35, y: 6, make: b => b
+    { id: 's1', n: '1st STAGE', s: '跳んで、つかんで、駆けあがる', sub: '三十五秒以内に、終点のボタンを押します', theme: 'hon1', limit: 35, y: 6, make: b => b
       .plat(9).sec('quad').quad(5, 2.1).plat(8).sec('log').log(22, 3, [0.3, 0.58, 0.84]).plat(9).sec('drum').gap(2.6, -0.4).drum(0, 1.9).sec('spider', -1.4).spider(1.8, 9, 2.6).gap(0, -2.2).plat(8)
       .sec('swing').swing(3.8, 3.4).gap(4.8, 0.2).plat(14).sec('sori').sori().plat(4).sec('rope').rope(1.3, 6).gap(2.6, 0.3).fin(12) },
     { id: 's2', n: '2nd STAGE', s: '時計との競走', sub: '腕と脚の両方で、時計と競走します', theme: 'hon2', limit: 38, y: 4, make: b => b
@@ -155,6 +155,12 @@
   function honsen(i) {
     if (hc[i]) return hc[i]; const s = HONSEN[i] || URA[i - 4], b = new Build(s.y); b.startY = b.y; s.make(b);
     return hc[i] = b.done({ id: s.id, name: s.n, sub: s.sub, theme: s.theme, limit: s.limit, rest: s.rest, stg: i, tower: b.tower, towerX: b.towerX, ropeY: b.ropeY, climb: s.climb, dark: s.dark, dry: s.dry, sky: s.sky, ki: s.ki });
+  }
+  /* 初めて開いた人のための、低い塔。FINAL と同じく地上から登り、同じ手順で時計を止める */
+  let fc = null;
+  function first() {
+    if (fc) return fc; const b = new Build(4); b.startY = 4; b.spire(4, 6);
+    return fc = b.done({ id: 'pro', name: '最初の塔', sub: '', theme: 'hon4', limit: 30, stg: 3, pro: 1, climb: 1, tower: b.tower, towerX: b.towerX, ropeY: b.ropeY });
   }
   const cache = {};
   function stage(i) {
@@ -200,6 +206,6 @@
   }
   /* 部品1つだけのコース(検証用) */
   function sample(key, f, seed) { const b = new Build(key === 'koi' ? 12 : 6); b.startY = b.y; b.plat(15).sec(key); SEG[key](b, f, rng(seed)); b.goal(12); return b.done({ id: key, name: key + ' ' + f, theme: 'unga', limit: 60 }); }
-  Y.course = { HON, HONSEN, URA, honsen, STAGES, OBST, SEG, stage, endless, sample, Build, rng };
+  Y.course = { HON, HONSEN, URA, honsen, first, STAGES, OBST, SEG, stage, endless, sample, Build, rng };
   if (typeof module !== 'undefined') module.exports = Y;
 })(typeof window !== 'undefined' ? window : globalThis);

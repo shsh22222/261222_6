@@ -181,3 +181,10 @@ h1,h2,h3,p,ol,ul{margin:0}ol,ul{padding:0;list-style:none}i,em,u{font-style:norm
 @media (orientation:landscape){.hon.ki.fin #ki{top:calc(64px + var(--st))}}
 /* 登頂のあと: 選手を隠さないよう、時計を小さく戻す（同じ数字は塔の電光板にも出ている） */
 .fin.won #hgt,.fin.won #ki{display:none}.fin.won #top{top:calc(10px + var(--st))}.fin.won #clock{height:46px;min-width:112px;box-shadow:none}.fin.won #clock b,.fin.won #clock.stop b{font-size:42px;line-height:46px}.fin.won #talk{top:calc(66px + var(--st))}
+/* 初めての一本 */
+#pro{padding:0;background:linear-gradient(#0a103000,#0a1030aa)}#pro .tap{flex:1;width:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:22px;padding:0 20px calc(90px + var(--sb));color:#fff;background:none;border:0;text-align:center}#pro .tap b{font:400 clamp(36px,11vw,52px)/1.25 var(--f);text-shadow:0 3px 0 var(--ink)}#pro .tap span{font:400 20px/1.3 var(--f);background:var(--kaki);padding:12px 22px 14px;animation:bob .6s infinite alternate}
+#pro .skip{position:absolute;top:calc(12px + var(--st));right:calc(12px + var(--sr));min-height:44px;padding:0 18px;color:#fff;background:#17203acc;border:0;font:700 16px/1 var(--b)}
+.procl .logo{width:min(46vw,190px);margin:10px auto 2px}
+@media (orientation:landscape){#pro .tap{padding-bottom:calc(26px + var(--sb));gap:12px}#pro .tap b br{display:none}.procl .logo{width:120px}}
+.fin #hint{bottom:auto;top:calc(208px + var(--st))}@media (orientation:landscape){.fin #hint{top:calc(116px + var(--st))}}
+#stg:empty{display:none!important}

@@ -2,23 +2,23 @@
 (function (root) {
   'use strict';
   const Y = root.YOI, T3 = root.THREE, A = Y.art, { clamp } = Y.sim, { mat, lit, tmat, TX, M, Gp, sph, cap, cyl, box, torus, geo, quad } = A;
-  /* 七方出(着せかえ)。襟巻と装束 */
+  /* 着がえ。マフラーとウェア */
   const SCARF = [
     { id: 'kaki', n: '柿', a: '#f2622b', b: '#f2622b', cost: 0 }, { id: 'ichi', n: '市松', a: '#f2622b', b: '#fff3dc', p: 'ichi', cost: 40 }, { id: 'yama', n: '山吹', a: '#f5b52a', b: '#f5b52a', cost: 70 },
-    { id: 'uroko', n: '鱗', a: '#f0506a', b: '#ffe9d8', p: 'uroko', cost: 120 }, { id: 'yuki', n: '雪', a: '#ffffff', b: '#f2622b', p: 'suji', cost: 190 }, { id: 'kin', n: '覇者', a: '#ffcf4a', b: '#17203a', p: 'uroko', cost: -1, how: '五番勝負の総合優勝か、本戦の完全制覇で授かります' },
-    { id: 'oboro', n: 'おぼろ', a: '#b9c6ff', b: '#1b2654', p: 'suji', cost: -1, ura: 1, how: '裏本戦「おぼろ夜」を突破すると授かります' }, { id: 'ama', n: '天', a: '#7fd4ff', b: '#ffffff', p: 'uroko', cost: -1, ura: 1, how: '「天の綱」で100m登ると授かります' }
+    { id: 'uroko', n: '鱗', a: '#f0506a', b: '#ffe9d8', p: 'uroko', cost: 120 }, { id: 'yuki', n: '雪', a: '#ffffff', b: '#f2622b', p: 'suji', cost: 190 }, { id: 'kin', n: '覇者', a: '#ffcf4a', b: '#17203a', p: 'uroko', cost: -1, how: '五番勝負の総合優勝か、本戦の完全制覇で手に入ります' },
+    { id: 'oboro', n: 'おぼろ', a: '#b9c6ff', b: '#1b2654', p: 'suji', cost: -1, ura: 1, how: '裏本戦「おぼろ夜」を突破すると手に入ります' }, { id: 'ama', n: '天', a: '#7fd4ff', b: '#ffffff', p: 'uroko', cost: -1, ura: 1, how: '「天の綱」で100m登ると手に入ります' }
   ];
   const SUIT = [
     { id: 'ai', n: '藍と紙', a: '#3b45b0', b: '#f7f5ea', cost: 0 }, { id: 'matcha', n: '抹茶', a: '#4f7a3a', b: '#f0ecc8', cost: 40 }, { id: 'nezu', n: '鼠', a: '#5a6478', b: '#d8dde6', cost: 80 },
     { id: 'sakura', n: '桜', a: '#d9638f', b: '#fff0f2', cost: 130 }, { id: 'sora', n: '空', a: '#2c8fd0', b: '#fff6d8', cost: 200 }, { id: 'yoru', n: '夜', a: '#17203a', b: '#3b45b0', cost: 280 },
-    { id: 'kare', n: '枯野', a: '#8a4530', b: '#f4d09a', cost: -1, ura: 1, how: '裏本戦「枯れ手」を突破すると授かります' }, { id: 'kage', n: '影', a: '#0c1024', b: '#ffcf4a', cost: -1, ura: 1, how: '裏本戦「影の道」を突破すると授かります' }
+    { id: 'kare', n: '枯野', a: '#8a4530', b: '#f4d09a', cost: -1, ura: 1, how: '裏本戦「枯れ手」を突破すると手に入ります' }, { id: 'kage', n: '影', a: '#0c1024', b: '#ffcf4a', cost: -1, ura: 1, how: '裏本戦「影の道」を突破すると手に入ります' }
   ];
   const V = (x, y, z) => new T3.Vector3(x, y, z), UP = V(0, 1, 0), dir = V(0, 0, 0), qt = new T3.Quaternion(), S = Math.sin, C = Math.cos, PI = Math.PI, mix = (a, b, u) => a + (b - a) * u, tK = V(0, 0, 0), tE = V(0, 0, 0), wp = V(0, 0, 0), wq = V(0, 0, 0);
   function bone(m, a, b, len) { dir.subVectors(b, a); const l = dir.length() || 0.001; m.position.addVectors(a, b).multiplyScalar(0.5); m.quaternion.copy(qt.setFromUnitVectors(UP, dir.multiplyScalar(1 / l))); m.scale.y = l / len; }
   const foot = (o, hip, lean, X, h, z) => { const q = lean * 0.4, y = h + 0.075 - hip; o.set(X * C(q) - y * S(q), X * S(q) + y * C(q), z); };
   const hand = (o, hip, lean, X, h, z) => { const y = h - hip; o.set(X * C(lean) - y * S(lean), X * S(lean) + y * C(lean), z); };
 
-  /* 襟巻: 6節の鎖。根元は首に固定、先は風と重さで動く */
+  /* マフラー: 6節の鎖。根元は首に固定、先は風と重さで動く */
   const N = 6;
   class Scarf {
     constructor(m, p, seg, w) { this.seg = seg; this.w = w; this.p = null; this.v = Array.from({ length: N + 1 }, () => V(0, 0, 0)); const g = this.g = new T3.BufferGeometry(), n = (N + 1) * 2; this.a = new Float32Array(n * 3); const uv = [], ix = []; for (let i = 0; i <= N; i++) { uv.push(i / N, 0, i / N, 1); if (i < N) { const k = i * 2; ix.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } } g.setAttribute('position', new T3.BufferAttribute(this.a, 3)); g.setAttribute('uv', new T3.Float32BufferAttribute(uv, 2)); g.setIndex(ix); this.m = M(g, m, 0, 0, 0, p); this.m.frustumCulled = false; }
@@ -128,7 +128,7 @@
       const wk = m === 'warp' ? Math.max(0.001, 1 - (s.mt || 0) * 5) : 1; this.rig.scale.setScalar(wk); this.rig.position.set(s.x + S(rl) * rp, s.y + rp - C(rl) * rp, z); this.rig.rotation.set(this.rx, this.yaw, rl, 'ZYX'); this.body.position.set(C(a) * qx - S(a) * dy, piv + S(a) * qx + C(a) * dy, 0); this.body.rotation.z = a - c.lean * 0.4; this.chest.rotation.z = -c.lean * 0.6; const nq = c.lean * 0.6; this.head.position.set(S(nq) * 0.56, C(nq) * 0.56, 0); this.head.rotation.z = -c.head - c.lean * 0.3;
       this.limb.forEach((l, i) => { l.t.lerp(this.T[i], l.arm ? f : fl); this.ik(l, c); });
       if (this.tail) { this.tail.rotation.z = -clamp(sp * 0.05 - (s.vy || 0) * 0.05, -0.5, 0.9) + S(t * 9) * 0.05; const bl = (t % 3.7) < 0.12 || s.stun > 0; for (const e of this.eyes) e.scale.y = bl ? 0.15 : s.hide ? 0.7 : 1.2; }
-      /* 襟巻の根元(首)と胴の位置を世界座標で */
+      /* マフラーの根元(首)と胴の位置を世界座標で */
       if (m === 'warp') this.fr.y -= dt * 3.2; else { this.chest.updateWorldMatrix(true, false); this.fr.copy(wp.set(-0.12, 0.54, 0.02).applyMatrix4(this.chest.matrixWorld)); wq.set(0.02, 0.2, 0).applyMatrix4(this.chest.matrixWorld); }
       this.scarf.step(this.fr, dt, t, wq.x, wq.y, m === 'ground' ? s.y : -99, still);
       if (this.shade) { this.rig.updateMatrixWorld(true); this.sB.forEach((o, i) => this.iB.setMatrixAt(i, o.matrixWorld)); this.sC.forEach(([o, w], i) => { if (w) this.d4.makeScale(w, 1, w); else this.d4.makeScale(1.05, 0.62, 1.05); this.iC.setMatrixAt(i, this.m4.multiplyMatrices(o.matrixWorld, this.d4)); }); this.iB.instanceMatrix.needsUpdate = this.iC.instanceMatrix.needsUpdate = true; }

@@ -174,8 +174,10 @@
     if (p.y >= q.y1 - 0.04) { if (q.btn) this.toBtn(); else if (q.to) this.hopTo(q.to); else { this.sail(5, 7.4, p.on, 1); this.emit('top'); } }
   };
   /* ---- 終点の押しボタン: 押した瞬間に時計が止まる ---- */
-  P.toBtn = function () { const p = this.p; p.mode = 'btn'; p.vx = p.vy = 0; p.mt = 0; p.fx = p.x; p.i = this.parts.findIndex(q => q.t === 'goal'); p.side = p.y < this.parts[p.i].y - 0.5 ? 1 : 0; this.emit('button'); };
-  P.btn = function (run, jump, re, je) { const p = this.p, g = this.parts[p.i]; p.mt += DT; if (!p.side) p.x += (g.x - 0.62 - p.x) * 12 * DT; p.vx = 0; if (re || je || p.buf > 0) { p.pressed = 1; p.vx = p.side ? 2.2 : 0; this.end('clear'); } };
+  P.toBtn = function () { // 塔の頂上では、綱を引く連打の勢いで押してしまわないよう、ごく短い間だけ入力を受けない(残りわずかなら待たせない)
+    const p = this.p; p.mode = 'btn'; p.vx = p.vy = 0; p.mt = 0; p.fx = p.x; p.i = this.parts.findIndex(q => q.t === 'goal'); p.side = p.y < this.parts[p.i].y - 0.5 ? 1 : 0; const left = this.left(); p.lock = p.side && left > 0.6 ? 0.05 : 0; if (p.side) p.buf = 0; this.emit('button');
+  };
+  P.btn = function (run, jump, re, je) { const p = this.p, g = this.parts[p.i]; p.mt += DT; if (!p.side) p.x += (g.x - 0.62 - p.x) * 12 * DT; p.vx = 0; if (p.mt <= p.lock) { p.buf = 0; return; } if (re || je || p.buf > 0) { p.pressed = 1; p.vx = p.side ? 2.2 : 0; this.end('clear'); } };
 
   /* 時間切れのあと、つかまっていた手をゆっくりゆるめる */
   P.sag = function () { const p = this.p; p.grip = 0; p.ty -= 1.1 * DT; p.y = Math.max((this.parts[p.on].y0 || 0), p.y - 1.1 * DT); p.held = 1; };
