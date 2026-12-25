@@ -110,7 +110,8 @@
       else { p.ty -= 0.18; p.grip -= 3; this.emit('slipstep'); }
     }
     if (q.up && p.grip <= 0) { p.grip = 34; p.ty -= 1.5; this.emit('slip', 'rope'); }
-    if (p.off2 > (p.side ? 0.12 : 0.7)) p.ty -= 3 * DT; // 取りついた直後は、少し待ってくれる if (q.up) p.ty = Math.max(q.y0 + 0.2, p.ty);
+    if (p.off2 > (p.side ? 0.12 : 0.7)) p.ty -= 3 * DT; // 取りついた直後は、少し待ってくれる
+    if (q.up) p.ty = Math.max(q.y0 + 0.2, p.ty);
     p.x += clamp((p.tx - p.x) * 14, -6, 6) * DT; p.y += clamp((p.ty - p.y) * 14, -9, 7) * DT; p.vy = 0; p.gy = q.up ? p.y : q.y;
     if (q.up) { if (p.y >= q.y1 - 0.05) { this.emit('top'); if (q.to) this.hopTo(q.to); else this.sail(5.4, 7.6, p.on, 1); } return; }
     if (p.y < q.y - 1.7) { this.emit('slip', 'spider'); this.fly(1, -1, p.on, 9); return; }
