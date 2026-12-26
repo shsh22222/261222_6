@@ -135,7 +135,7 @@
   ];
   /* ---- 本戦: 一度落ちたら終わりの四ステージ ---- */
   const HONSEN = [
-    { id: 's1', n: '1st STAGE', s: '跳んで、つかんで、駆けあがる', sub: '三十五秒以内に、終点のボタンを押します', theme: 'hon1', limit: 35, y: 6, make: b => b
+    { id: 's1', n: '1st STAGE', s: '跳んで、つかんで登る', sub: '三十五秒以内に、終点のボタンを押します', theme: 'hon1', limit: 35, y: 6, make: b => b
       .plat(9).sec('quad').quad(5, 2.1).plat(8).sec('log').log(22, 3, [0.3, 0.58, 0.84]).plat(9).sec('drum').gap(2.6, -0.4).drum(0, 1.9).sec('spider', -1.4).spider(1.8, 9, 2.6).gap(0, -2.2).plat(8)
       .sec('swing').swing(3.8, 3.4).gap(4.8, 0.2).plat(14).sec('sori').sori().plat(4).sec('rope').rope(1.3, 6).gap(2.6, 0.3).fin(12) },
     { id: 's2', n: '2nd STAGE', s: '時計との競走', sub: '腕と脚の両方で、時計と競走します', theme: 'hon2', limit: 38, y: 4, make: b => b
@@ -196,10 +196,27 @@
   ];
   const ALL = HONSEN.concat(URA, SEASONS[1].list, SEASONS[2].list, SEASONS[3].list); // 通し番号 stg: 0〜3 春、4〜7 裏本戦、8〜11 夏、12〜15 秋、16〜19 冬
   const seasonOf = i => i < 4 ? 0 : i < 8 ? -1 : (i >> 2) - 1, stgOf = (k, r) => k ? 4 + k * 4 + r : r, roleOf = i => i > 3 && i < 8 ? -1 : i % 4; // 季節(裏は -1)、番号、何番目のステージか
+  /* ハード: 同じ並びのまま、仕掛けを増やして速くする。跳ぶ距離と、押しどきの合図は変えない */
+  class Hard extends Build {
+    quad(n, gap, f) { return super.quad(n + 1, gap, f); }
+    salmon(n) { return super.salmon(n + 1); }
+    lion(at, T, open, ph) { return super.lion(at, T * 0.86, open, ph); }
+    ball(at, T, ph) { return super.ball(at, T * 0.88, ph); }
+    cork(at, T, ph, v, range) { return super.cork(at, T * 0.88, ph, v * 1.1, range); }
+    chime(dx, n, gap, beat) { return super.chime(dx, n + 2, gap, beat * 0.92); }
+    fbar(n, gap) { return super.fbar(n + 1, gap); }
+    cliff(L) { return super.cliff(L.map(([len, dy]) => [len + (L.length > 3 ? -0.35 : 0.2), dy, 1])); }
+    spider(dx, len, dy) { return super.spider(dx, len + 2, dy); }
+    lift(at, kg, up, dn) { return super.lift(at, kg + 10, up * 0.92, dn); }
+    bamboo(h, g) { return super.bamboo(h + 1.5, g); }
+    spire(h1, h2) { return super.spire(h1 + 1, h2 + 3); }
+    tall(L) { return super.tall(L.map(([k, h]) => [k, k === 'salmon' ? h + 1 : h + (L.length > 2 ? 0.5 : L.length > 1 ? 2 : 3)])); }
+  }
+  const HLIM = { 0: 31, 1: 37, 3: 35, 8: 29, 9: 27, 11: 37, 12: 27, 13: 35, 15: 36, 16: 31, 17: 43, 19: 34 }, HSUB = ['段が増え、玉や扉も速くなります', '扉はもっと重く、握力も早く減ります', '棚はすべて薄く、戻る握力も少なめです', '塔がさらに高くなります。始まりは同じ、地上から'];
   const hc = {};
-  function honsen(i) {
-    if (hc[i]) return hc[i]; const s = ALL[i], b = new Build(s.y); b.startY = b.y; s.make(b);
-    return hc[i] = b.done({ id: s.id, name: s.n, sub: s.sub, theme: s.theme, limit: s.limit, rest: s.rest, stg: i, tower: b.tower, towerX: b.towerX, ropeY: b.ropeY, climb: s.climb, dark: s.dark, dry: s.dry, sky: s.sky, ki: s.ki });
+  function honsen(i, hd) {
+    hd = hd && roleOf(i) >= 0; const key = i + (hd ? 'h' : ''); if (hc[key]) return hc[key]; const s = ALL[i], b = new (hd ? Hard : Build)(s.y); b.startY = b.y; s.make(b);
+    return hc[key] = b.done(Object.assign({ id: s.id, name: s.n, sub: s.sub, theme: s.theme, limit: s.limit, rest: s.rest, stg: i, tower: b.tower, towerX: b.towerX, ropeY: b.ropeY, climb: s.climb, dark: s.dark, dry: s.dry, sky: s.sky, ki: s.ki }, hd ? { id: s.id + 'h', hd: 1, gm: s.rest ? 1.08 : 1.15, limit: HLIM[i] || Infinity, rest: s.rest && 34, sub: HSUB[i % 4] } : {}));
   }
   /* 初めて開いた人のための、低い塔。FINAL と同じく地上から登り、同じ手順で時計を止める */
   let fc = null;

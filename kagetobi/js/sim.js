@@ -90,9 +90,10 @@
       if (re) p.ukeT = this.t;
       if (p.stun > 0) { run = false; }
       this.world();
-      const x0 = p.x;
+      const x0 = p.x, g0 = p.grip;
       if (p.mode === 'wall') this.wallrun(run, je); else this[p.mode](run, jump, re, je);
       p.z += ((p.mode === 'wall' ? -1.02 : p.zt) - p.z) * Math.min(1, DT * 16); if (p.duck > 0) p.duck -= DT;
+      if (this.c.gm && p.grip < g0) p.grip = g0 - (g0 - p.grip) * this.c.gm; // ハードは、握力の減りが早い
       if (this.over) return;
       this.hazards(run); this.pick(x0);
       if (p.mode === 'ground' && !this.c.dry) { let cap = 100; if (this.c.rest) { if (p.on !== p.capOn) { p.capOn = p.on; p.cap = Math.min(100, p.grip + this.c.rest); } cap = p.cap; } p.grip = Math.max(p.grip, Math.min(cap, p.grip + (p.grip < 60 ? 42 : 18) * DT)); }

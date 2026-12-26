@@ -1,5 +1,5 @@
 /* 人間らしいボット: 先読みはするが、押すタイミングがずれ、反応も遅れる。区間ごとの落ちやすさを測る。
-   node kagetobi/tests/human.js 会場番号1〜5 または 春s1〜s4・裏本戦s5〜s8・夏s9〜s12・秋s13〜s16・冬s17〜s20 [回数] [ずれの秒数] */
+   node kagetobi/tests/human.js 会場番号1〜5 または 春s1〜s4・裏本戦s5〜s8・夏s9〜s12・秋s13〜s16・冬s17〜s20（末尾に h でハード。例 s9h） [回数] [ずれの秒数] */
 const path = require('path'); require(path.join(__dirname, '../js/sim.js')); require(path.join(__dirname, '../js/gym.js')); require(path.join(__dirname, '../js/course.js'));
 const m1 = v => v - Math.floor(v); const { Sim, DT, lionShut, ballZ, corks, beamX } = globalThis.YOI.sim, C = globalThis.YOI.course;
 function play(course, seed, sig, opt) {
@@ -52,7 +52,7 @@ function play(course, seed, sig, opt) {
 }
 module.exports = { play };
 if (require.main === module) {
-  const hs = process.argv[2][0] === 's', i = +process.argv[2].replace('s', '') - 1, n = +(process.argv[3] || 60), sig = +(process.argv[4] || 0.05), opt = { iv: +process.argv[5] || 0, hz: +process.argv[6] || 0, lazy: +process.argv[7] || 0 }, c = hs ? C.honsen(i) : C.stage(i), out = {}, seen = {}; let ok = 0, ts = [];
+  const hs = process.argv[2][0] === 's', i = parseInt(process.argv[2].replace('s', '')) - 1, n = +(process.argv[3] || 60), sig = +(process.argv[4] || 0.05), opt = { iv: +process.argv[5] || 0, hz: +process.argv[6] || 0, lazy: +process.argv[7] || 0 }, c = hs ? C.honsen(i, /h$/.test(process.argv[2])) : C.stage(i), out = {}, seen = {}; let ok = 0, ts = [];
   for (let k = 0; k < n; k++) { const s = play(c, k + 1, sig, opt); for (let j = 0; j <= s.sec; j++) seen[j] = (seen[j] || 0) + 1; if (s.over === 'clear') { ok++; ts.push(s.time()); } else { const w = s.sec + (s.over === 'time' ? 't' : ''); out[w] = (out[w] || 0) + 1; } }
   ts.sort((a, b) => a - b); console.log(c.name, 'ずれ' + sig, '踏破', ok + '/' + n, ts.length ? '時間 ' + ts[0].toFixed(1) + '〜' + ts[ts.length >> 1].toFixed(1) + '〜' + ts[ts.length - 1].toFixed(1) : '', Object.entries(out).map(([k, v]) => (c.secs[parseInt(k)] || { key: '始' }).key + (/t/.test(k) ? '(時間)' : '') + ' ' + v + '/' + seen[parseInt(k)]).join(', '));
 }

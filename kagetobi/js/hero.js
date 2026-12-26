@@ -7,12 +7,14 @@
     { id: 'kaki', n: '柿', a: '#f2622b', b: '#f2622b', cost: 0 }, { id: 'ichi', n: '市松', a: '#f2622b', b: '#fff3dc', p: 'ichi', cost: 40 }, { id: 'yama', n: '山吹', a: '#f5b52a', b: '#f5b52a', cost: 70 },
     { id: 'uroko', n: '鱗', a: '#f0506a', b: '#ffe9d8', p: 'uroko', cost: 120 }, { id: 'yuki', n: '雪', a: '#ffffff', b: '#f2622b', p: 'suji', cost: 190 }, { id: 'kin', n: '覇者', a: '#ffcf4a', b: '#17203a', p: 'uroko', cost: -1, how: '五番勝負の総合優勝か、本戦の完全制覇で手に入ります' },
     { id: 'nami', n: '夏の波', a: '#17a8c0', b: '#ffffff', p: 'uroko', cost: -1, how: '夏の大会の完全制覇で手に入ります' }, { id: 'momiji', n: '紅葉', a: '#d8381f', b: '#ffb52a', p: 'ichi', cost: -1, how: '秋の大会の完全制覇で手に入ります' }, { id: 'tsurara', n: 'つらら', a: '#dff4ff', b: '#4a86d0', p: 'suji', cost: -1, how: '冬の大会の完全制覇で手に入ります' },
+    { id: 'inazuma', n: '稲妻', a: '#ffe23c', b: '#d81f4a', p: 'uroko', cost: -1, how: '本戦のハードで、どれかひとつの大会を完全制覇すると手に入ります' },
     { id: 'oboro', n: 'おぼろ', a: '#b9c6ff', b: '#1b2654', p: 'suji', cost: -1, ura: 1, how: '裏本戦「おぼろ夜」を突破すると手に入ります' }, { id: 'ama', n: '天', a: '#7fd4ff', b: '#ffffff', p: 'uroko', cost: -1, ura: 1, how: '「天の綱」で100m登ると手に入ります' }
   ];
   const SUIT = [
     { id: 'ai', n: '藍と紙', a: '#3b45b0', b: '#f7f5ea', cost: 0 }, { id: 'matcha', n: '抹茶', a: '#4f7a3a', b: '#f0ecc8', cost: 40 }, { id: 'nezu', n: '鼠', a: '#5a6478', b: '#d8dde6', cost: 80 },
     { id: 'sakura', n: '桜', a: '#d9638f', b: '#fff0f2', cost: 130 }, { id: 'sora', n: '空', a: '#2c8fd0', b: '#fff6d8', cost: 200 }, { id: 'yoru', n: '夜', a: '#17203a', b: '#3b45b0', cost: 280 },
     { id: 'shiki', n: '四季', a: '#e8edf5', b: '#f2622b', cost: -1, how: '春夏秋冬、四つの大会すべての完全制覇で手に入ります' },
+    { id: 'shikkoku', n: '漆黒', a: '#101014', b: '#d81f4a', cost: -1, how: '本戦のハードで、四つの大会すべてを完全制覇すると手に入ります' },
     { id: 'kare', n: '枯野', a: '#8a4530', b: '#f4d09a', cost: -1, ura: 1, how: '裏本戦「枯れ手」を突破すると手に入ります' }, { id: 'kage', n: '影', a: '#0c1024', b: '#ffcf4a', cost: -1, ura: 1, how: '裏本戦「影の道」を突破すると手に入ります' }
   ];
   const V = (x, y, z) => new T3.Vector3(x, y, z), UP = V(0, 1, 0), dir = V(0, 0, 0), qt = new T3.Quaternion(), S = Math.sin, C = Math.cos, PI = Math.PI, mix = (a, b, u) => a + (b - a) * u, tK = V(0, 0, 0), tE = V(0, 0, 0), wp = V(0, 0, 0), wq = V(0, 0, 0);
